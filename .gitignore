@@ -1,6 +1,6 @@
-# Dataset dan artefak model berukuran besar
-data/
-models/
+# Dataset dan artefak model berukuran besar (root proyek saja, bukan src/data atau src/models)
+/data/
+/models/
 
 # Virtual environments
 venv/
