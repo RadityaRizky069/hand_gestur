@@ -1,0 +1,96 @@
+# ==============================================================================
+# Konfigurasi Reproducible: Pure Kaggle Zero-Shot 9-Kelas (Tanpa 10_down)
+# Proyek: Real-Time Hand Gesture Recognition (PyTorch CNN)
+# ==============================================================================
+
+experiment:
+  name: "kaggle_zeroshot_9class_silhouette"
+  seed: 42
+
+dataset:
+  raw_dir: "data/raw/leapgestrecog"
+  eda_summary_path: "reports/metrics/eda_summary.json"
+  labels_config: "configs/labels_9class.yaml"
+  splits_dir: "data/splits"
+  norm_stats_path: "data/processed/kaggle_zeroshot_9class_norm_stats.json"
+  channels: 1
+  num_classes: 9
+  excluded_classes: ["10_down"]
+  class_names:
+    - "01_palm"
+    - "02_l"
+    - "03_fist"
+    - "04_fist_moved"
+    - "05_thumb"
+    - "06_index"
+    - "07_ok"
+    - "08_palm_moved"
+    - "09_c"
+
+splits:
+  train_subjects: ["00", "01", "02", "03", "04", "05", "06"]
+  val_subjects: ["07"]
+  test_subjects: ["08", "09"]
+  exclude_corrupt_from_eda: true
+  deduplicate_exact_paths: true
+
+preprocessing:
+  input_height: 128
+  input_width: 128
+  resize_strategy: "tight_square_silhouette"
+  crop_margin_ratio: 0.16
+  pad_value: 0
+  default_mean: [0.20]
+  default_std: [0.40]
+
+augmentation:
+  enabled: true
+  random_morphology_prob: 0.60
+  rotation_limit_deg: 30
+  scale_min: 0.78
+  scale_max: 1.18
+  shift_limit: 0.10
+  shear_limit_deg: 10
+  affine_prob: 0.85
+  perspective_prob: 0.50
+  perspective_scale_max: 0.07
+  brightness_contrast_prob: 0.0
+  coarse_dropout_prob: 0.25
+  coarse_dropout_max_holes: 2
+  coarse_dropout_hole_size: 14
+  # Invarian tangan kiri/kanan & mirror webcam (tidak ada kelas saling cermin di 9 kelas)
+  horizontal_flip_prob: 0.50
+
+dataloader:
+  batch_size: 64
+  num_workers: 0
+  pin_memory: true
+  drop_last_train: false
+
+model:
+  name: "BaselineGestureCNN"
+  channels: [32, 64, 128, 256]
+  dropout: 0.35
+  extra_conv_per_block: true
+
+training:
+  epochs: 30
+  batch_size: 64
+  lr: 0.0005
+  weight_decay: 0.001
+  label_smoothing: 0.05
+  warmup_epochs: 3
+  min_epoch_for_best: 5
+  early_stopping_patience: 10
+  use_amp: true
+  checkpoint_path: "models/checkpoints/best_kaggle_zeroshot_9class.pt"
+  history_path: "reports/metrics/training_history_9class.json"
+  curves_figure_path: "reports/figures/training_curves_9class.png"
+
+evaluation:
+  eval_metrics_path: "reports/metrics/kaggle_zeroshot_9class_evaluation.json"
+  confusion_matrix_path: "reports/figures/confusion_matrix_9class.png"
+  misclassified_gallery_path: "reports/figures/misclassified_gallery_9class.png"
+  target_min_accuracy: 0.85
+  target_min_macro_precision: 0.85
+  target_min_class_recall: 0.60

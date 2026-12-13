@@ -1,0 +1,38 @@
+# ==============================================================================
+# Dependensi Proyek: Real-Time Hand Gesture Recognition (PyTorch Ecosystem)
+# ==============================================================================
+# Catatan instalasi PyTorch dengan dukungan GPU NVIDIA (CUDA):
+# Disarankan memasang torch dan torchvision melalui indeks wheel CUDA resmi:
+#   pip install torch torchvision --index-url https://download.pytorch.org/whl/cu124
+# Lalu pasang sisa dependensi dengan:
+#   pip install -r requirements.txt
+# ==============================================================================
+
+# Deep Learning (PyTorch)
+torch>=2.2.0
+torchvision>=0.17.0
+
+# Computer Vision & Pengolahan Citra
+opencv-python>=4.9.0
+mediapipe>=0.10.14
+albumentations>=1.4.0
+pillow>=10.0.0
+
+# Pengolahan Data & Evaluasi
+numpy>=1.26.0
+pandas>=2.1.0
+scikit-learn>=1.4.0
+
+# Visualisasi & Eksplorasi Interaktif
+matplotlib>=3.8.0
+seaborn>=0.13.0
+jupyter>=1.0.0
+
+# Konfigurasi, Utilitas, dan Pengujian
+pyyaml>=6.0.1
+tqdm>=4.66.0
+pytest>=8.0.0,<9.0.0
+
+# Opsional: Akuisisi dataset otomatis via Kaggle CLI / KaggleHub
+kaggle>=1.6.0
+kagglehub>=1.0.0

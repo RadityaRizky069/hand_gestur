@@ -1,0 +1,205 @@
+{
+  "evaluated_at_utc": "2026-12-13T12:22:22.105489+00:00",
+  "domain": "Webcam RGB (Saved Offline Samples — Terpisah dari Kaggle NIR)",
+  "checkpoint_path": "D:\\Tugas Kuliah\\program\\compis\\models\\checkpoints\\best_kaggle_zeroshot_9class.pt",
+  "webcam_dir": "D:\\Tugas Kuliah\\program\\compis\\data\\raw\\webcam_rgb",
+  "num_classes": 9,
+  "class_names": [
+    "01_palm",
+    "02_l",
+    "03_fist",
+    "04_fist_moved",
+    "05_thumb",
+    "06_index",
+    "07_ok",
+    "08_palm_moved",
+    "09_c"
+  ],
+  "excluded_classes": [
+    "10_down"
+  ],
+  "confidence_threshold": 0.65,
+  "total_tested": 563,
+  "total_correct": 128,
+  "total_wrong": 435,
+  "total_unknown_below_threshold": 251,
+  "overall_accuracy": 0.22735,
+  "overall_mean_confidence": 0.66089,
+  "per_class_results": {
+    "01_palm": {
+      "actual_gesture": "01_palm",
+      "num_tested": 60,
+      "num_correct": 24,
+      "num_wrong": 36,
+      "num_unknown_below_threshold": 53,
+      "accuracy": 0.4,
+      "mean_confidence": 0.43646,
+      "top_predictions": [
+        {
+          "class": "01_palm",
+          "count": 24
+        },
+        {
+          "class": "06_index",
+          "count": 20
+        },
+        {
+          "class": "08_palm_moved",
+          "count": 11
+        }
+      ]
+    },
+    "02_l": {
+      "actual_gesture": "02_l",
+      "num_tested": 60,
+      "num_correct": 0,
+      "num_wrong": 60,
+      "num_unknown_below_threshold": 20,
+      "accuracy": 0.0,
+      "mean_confidence": 0.67395,
+      "top_predictions": [
+        {
+          "class": "06_index",
+          "count": 60
+        }
+      ]
+    },
+    "03_fist": {
+      "actual_gesture": "03_fist",
+      "num_tested": 60,
+      "num_correct": 1,
+      "num_wrong": 59,
+      "num_unknown_below_threshold": 42,
+      "accuracy": 0.01667,
+      "mean_confidence": 0.61114,
+      "top_predictions": [
+        {
+          "class": "01_palm",
+          "count": 59
+        },
+        {
+          "class": "03_fist",
+          "count": 1
+        }
+      ]
+    },
+    "04_fist_moved": {
+      "actual_gesture": "04_fist_moved",
+      "num_tested": 83,
+      "num_correct": 19,
+      "num_wrong": 64,
+      "num_unknown_below_threshold": 63,
+      "accuracy": 0.22892,
+      "mean_confidence": 0.54256,
+      "top_predictions": [
+        {
+          "class": "01_palm",
+          "count": 43
+        },
+        {
+          "class": "04_fist_moved",
+          "count": 19
+        },
+        {
+          "class": "06_index",
+          "count": 13
+        }
+      ]
+    },
+    "05_thumb": {
+      "actual_gesture": "05_thumb",
+      "num_tested": 60,
+      "num_correct": 0,
+      "num_wrong": 60,
+      "num_unknown_below_threshold": 1,
+      "accuracy": 0.0,
+      "mean_confidence": 0.82275,
+      "top_predictions": [
+        {
+          "class": "06_index",
+          "count": 60
+        }
+      ]
+    },
+    "06_index": {
+      "actual_gesture": "06_index",
+      "num_tested": 60,
+      "num_correct": 27,
+      "num_wrong": 33,
+      "num_unknown_below_threshold": 22,
+      "accuracy": 0.45,
+      "mean_confidence": 0.6992,
+      "top_predictions": [
+        {
+          "class": "04_fist_moved",
+          "count": 29
+        },
+        {
+          "class": "06_index",
+          "count": 27
+        },
+        {
+          "class": "01_palm",
+          "count": 3
+        }
+      ]
+    },
+    "07_ok": {
+      "actual_gesture": "07_ok",
+      "num_tested": 60,
+      "num_correct": 0,
+      "num_wrong": 60,
+      "num_unknown_below_threshold": 1,
+      "accuracy": 0.0,
+      "mean_confidence": 0.8244,
+      "top_predictions": [
+        {
+          "class": "06_index",
+          "count": 60
+        }
+      ]
+    },
+    "08_palm_moved": {
+      "actual_gesture": "08_palm_moved",
+      "num_tested": 60,
+      "num_correct": 0,
+      "num_wrong": 60,
+      "num_unknown_below_threshold": 23,
+      "accuracy": 0.0,
+      "mean_confidence": 0.69014,
+      "top_predictions": [
+        {
+          "class": "01_palm",
+          "count": 47
+        },
+        {
+          "class": "06_index",
+          "count": 9
+        },
+        {
+          "class": "02_l",
+          "count": 4
+        }
+      ]
+    },
+    "09_c": {
+      "actual_gesture": "09_c",
+      "num_tested": 60,
+      "num_correct": 57,
+      "num_wrong": 3,
+      "num_unknown_below_threshold": 26,
+      "accuracy": 0.95,
+      "mean_confidence": 0.69276,
+      "top_predictions": [
+        {
+          "class": "09_c",
+          "count": 57
+        },
+        {
+          "class": "04_fist_moved",
+          "count": 3
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,39 @@
+{
+  "calibrated_at_utc": "2026-12-07T02:35:03.253392+00:00",
+  "device_name": "NVIDIA GeForce RTX 4050 Laptop GPU",
+  "use_amp": true,
+  "source_baseline_checkpoint": "C:\\Direct D\\Tugas Kuliah\\program\\compis\\models\\checkpoints\\best_kaggle_zeroshot.pt",
+  "calibrated_checkpoint_path": "C:\\Direct D\\Tugas Kuliah\\program\\compis\\models\\checkpoints\\best_webcam_calibrated.pt",
+  "train_samples": 498,
+  "val_samples": 125,
+  "per_class_sample_counts": {
+    "01_palm": 60,
+    "02_l": 60,
+    "03_fist": 60,
+    "04_fist_moved": 83,
+    "05_thumb": 60,
+    "06_index": 60,
+    "07_ok": 60,
+    "08_palm_moved": 60,
+    "09_c": 60,
+    "10_down": 60
+  },
+  "norm_stats_train": {
+    "mean": [
+      0.195169
+    ],
+    "std": [
+      0.318745
+    ]
+  },
+  "epochs": 18,
+  "best_epoch": 13,
+  "duration_sec": 11.97,
+  "best_validation_metrics": {
+    "val_loss": 0.33241,
+    "val_accuracy": 1.0,
+    "val_macro_precision": 1.0,
+    "val_macro_recall": 1.0,
+    "val_macro_f1": 1.0
+  }
+}

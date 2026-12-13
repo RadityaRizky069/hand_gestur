@@ -1,0 +1,97 @@
+# ==============================================================================
+# Konfigurasi Tahap 3: Preprocessing & Subject-Independent Split (Baseline NIR)
+# Proyek: Real-Time Hand Gesture Recognition (PyTorch CNN)
+# ==============================================================================
+
+experiment:
+  name: "baseline_nir_leapgestrecog"
+  seed: 42
+
+dataset:
+  raw_dir: "data/raw/leapgestrecog"
+  eda_summary_path: "reports/metrics/eda_summary.json"
+  splits_dir: "data/splits"
+  norm_stats_path: "data/processed/train_norm_stats.json"
+  labels_config: "configs/labels_9class.yaml"
+  channels: 1
+  num_classes: 9
+  excluded_classes: ["10_down"]
+  class_names:
+    - "01_palm"
+    - "02_l"
+    - "03_fist"
+    - "04_fist_moved"
+    - "05_thumb"
+    - "06_index"
+    - "07_ok"
+    - "08_palm_moved"
+    - "09_c"
+
+# Pembagian berbasis subjek secara ketat (zero subject overlap / anti data leakage)
+splits:
+  train_subjects: ["00", "01", "02", "03", "04", "05", "06"]
+  val_subjects: ["07"]
+  test_subjects: ["08", "09"]
+  exclude_corrupt_from_eda: true
+  deduplicate_exact_paths: true
+
+# Pengaturan penanganan rasio aspek asli 640x240 -> Auto Tight Square Hand Crop (1:1)
+preprocessing:
+  input_height: 128
+  input_width: 128
+  # Pilihan yang didukung: "tight_square_crop" (utama Tahap 6), "letterbox_padding", "direct_resize"
+  resize_strategy: "tight_square_crop"
+  crop_margin_ratio: 0.16
+  pad_value: 0
+  # Statistik default fallback apabila train_norm_stats.json belum tersedia
+  default_mean: [0.5]
+  default_std: [0.5]
+
+# Parameter augmentasi kuat khusus data latih (tidak diterapkan pada val/test)
+augmentation:
+  enabled: true
+  rotation_limit_deg: 30
+  shift_limit: 0.10
+  scale_limit: 0.15
+  shear_limit_deg: 8
+  brightness_limit: 0.25
+  contrast_limit: 0.25
+  affine_prob: 0.80
+  brightness_contrast_prob: 0.60
+  coarse_dropout_prob: 0.35
+  coarse_dropout_max_holes: 3
+  coarse_dropout_hole_size: 18
+  # Horizontal flip diaktifkan (p=0.5) karena tidak ada 2 kelas yang saling cermin
+  # dan membuat model invarian terhadap tangan kiri/kanan serta webcam mirror
+  horizontal_flip_prob: 0.5
+
+dataloader:
+  batch_size: 64
+  num_workers: 4
+  pin_memory: true
+  drop_last_train: false
+
+model:
+  name: "BaselineGestureCNN"
+  channels: [32, 64, 128, 256]
+  dropout: 0.35
+  extra_conv_per_block: true
+
+training:
+  epochs: 30
+  batch_size: 64
+  lr: 0.001
+  weight_decay: 0.0005
+  label_smoothing: 0.05
+  scheduler: "cosine"
+  early_stopping_patience: 8
+  use_amp: true
+  checkpoint_path: "models/checkpoints/best_baseline_cnn.pt"
+  history_path: "reports/metrics/training_history.json"
+  curves_figure_path: "reports/figures/training_curves.png"
+
+evaluation:
+  test_metrics_path: "reports/metrics/test_evaluation.json"
+  confusion_matrix_path: "reports/figures/confusion_matrix_test.png"
+  target_min_accuracy: 0.70
+  target_min_macro_precision: 0.70

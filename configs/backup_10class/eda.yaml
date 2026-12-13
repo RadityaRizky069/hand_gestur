@@ -1,0 +1,30 @@
+# Konfigurasi Tahap 2: Exploratory Data Analysis (EDA) LeapGestRecog
+dataset:
+  raw_dir: "data/raw/leapgestrecog"
+  expected_subjects: ["00", "01", "02", "03", "04", "05", "06", "07", "08", "09"]
+  expected_classes:
+    - "01_palm"
+    - "02_l"
+    - "03_fist"
+    - "04_fist_moved"
+    - "05_thumb"
+    - "06_index"
+    - "07_ok"
+    - "08_palm_moved"
+    - "09_c"
+    - "10_down"
+  expected_width: 640
+  expected_height: 240
+  expected_channels: 1
+  expected_frames_per_class_subject: 200
+
+quality_checks:
+  overexposure_pixel_threshold: 250
+  overexposure_area_ratio_flag: 0.05
+  dark_frame_mean_threshold: 5.0
+  low_blur_quantile: 0.05
+  consecutive_frame_pairs_per_folder: 20
+
+outputs:
+  figures_dir: "reports/figures"
+  summary_json: "reports/metrics/eda_summary.json"

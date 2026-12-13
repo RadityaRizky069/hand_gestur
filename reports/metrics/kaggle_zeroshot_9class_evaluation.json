@@ -1,0 +1,462 @@
+{
+  "evaluated_at_utc": "2026-12-13T12:21:43.751379+00:00",
+  "num_classes": 9,
+  "class_names": [
+    "01_palm",
+    "02_l",
+    "03_fist",
+    "04_fist_moved",
+    "05_thumb",
+    "06_index",
+    "07_ok",
+    "08_palm_moved",
+    "09_c"
+  ],
+  "excluded_classes": [
+    "10_down"
+  ],
+  "training_data_source": "100% Pure Kaggle LeapGestRecog 9-Class (ZERO webcam training/calibration data)",
+  "preprocessing_strategy": "tight_square_silhouette (Otsu + open/close 3x3 + GaussianBlur 3x3)",
+  "domain_randomization": {
+    "enabled": true,
+    "random_morphology_prob": 0.6,
+    "rotation_limit_deg": 30,
+    "scale_min": 0.78,
+    "scale_max": 1.18,
+    "shift_limit": 0.1,
+    "shear_limit_deg": 10,
+    "affine_prob": 0.85,
+    "perspective_prob": 0.5,
+    "perspective_scale_max": 0.07,
+    "brightness_contrast_prob": 0.0,
+    "coarse_dropout_prob": 0.25,
+    "coarse_dropout_max_holes": 2,
+    "coarse_dropout_hole_size": 14,
+    "horizontal_flip_prob": 0.5
+  },
+  "norm_stats_train": {
+    "mean": [
+      0.205486
+    ],
+    "std": [
+      0.395133
+    ]
+  },
+  "validation_threshold_calibration": {
+    "calibrated_threshold": 0.65,
+    "val_samples": 1800,
+    "val_mean_conf_correct": 0.85659,
+    "val_p05_conf_correct": 0.54503,
+    "val_mean_conf_wrong": 0.54036,
+    "sweep": [
+      {
+        "threshold": 0.5,
+        "coverage": 0.94833,
+        "accepted_accuracy": 0.97774,
+        "rejected_error_rate": 0.35484
+      },
+      {
+        "threshold": 0.55,
+        "coverage": 0.92444,
+        "accepted_accuracy": 0.98317,
+        "rejected_error_rate": 0.31618
+      },
+      {
+        "threshold": 0.6,
+        "coverage": 0.89556,
+        "accepted_accuracy": 0.99194,
+        "rejected_error_rate": 0.30851
+      },
+      {
+        "threshold": 0.65,
+        "coverage": 0.865,
+        "accepted_accuracy": 0.99294,
+        "rejected_error_rate": 0.24691
+      },
+      {
+        "threshold": 0.7,
+        "coverage": 0.82111,
+        "accepted_accuracy": 0.99526,
+        "rejected_error_rate": 0.19876
+      },
+      {
+        "threshold": 0.75,
+        "coverage": 0.78056,
+        "accepted_accuracy": 0.99573,
+        "rejected_error_rate": 0.16456
+      },
+      {
+        "threshold": 0.8,
+        "coverage": 0.73722,
+        "accepted_accuracy": 0.99548,
+        "rejected_error_rate": 0.13742
+      },
+      {
+        "threshold": 0.85,
+        "coverage": 0.66167,
+        "accepted_accuracy": 0.99496,
+        "rejected_error_rate": 0.10673
+      },
+      {
+        "threshold": 0.9,
+        "coverage": 0.49667,
+        "accepted_accuracy": 0.99888,
+        "rejected_error_rate": 0.07726
+      }
+    ]
+  },
+  "checkpoint_path": "D:\\Tugas Kuliah\\program\\compis\\models\\checkpoints\\best_kaggle_zeroshot_9class.pt",
+  "history_path": "D:\\Tugas Kuliah\\program\\compis\\reports\\metrics\\training_history_9class.json",
+  "architecture": "BaselineGestureCNN (Deep 8-conv, 9 outputs)",
+  "total_params": 1174953,
+  "device_name": "NVIDIA GeForce RTX 4050 Laptop GPU",
+  "epochs_completed": 27,
+  "best_epoch": 17,
+  "training_duration_sec": 645.04,
+  "best_val_metrics": {
+    "val_accuracy": 0.96056,
+    "val_macro_f1": 0.9612,
+    "val_loss": 0.43894
+  },
+  "test_samples": 3600,
+  "test_subjects": [
+    "08",
+    "09"
+  ],
+  "overall_metrics": {
+    "accuracy": 0.98389,
+    "macro_precision": 0.98433,
+    "macro_recall": 0.98389,
+    "macro_f1": 0.9838,
+    "weighted_f1": 0.9838,
+    "mean_confidence": 0.9135
+  },
+  "target_check": {
+    "target_min_accuracy": 0.85,
+    "target_min_macro_precision": 0.85,
+    "target_min_class_recall": 0.6,
+    "meets_target": true
+  },
+  "best_class_by_f1": {
+    "class_name": "06_index",
+    "f1_score": 1.0
+  },
+  "weakest_class_by_f1": {
+    "class_name": "02_l",
+    "f1_score": 0.95561
+  },
+  "min_class_recall": {
+    "class_name": "02_l",
+    "recall": 0.915
+  },
+  "per_subject_metrics": {
+    "08": {
+      "samples": 1800,
+      "accuracy": 0.96778,
+      "macro_precision": 0.96945,
+      "macro_f1": 0.96735
+    },
+    "09": {
+      "samples": 1800,
+      "accuracy": 1.0,
+      "macro_precision": 1.0,
+      "macro_f1": 1.0
+    }
+  },
+  "per_class_report": {
+    "01_palm": {
+      "precision": 0.93839,
+      "recall": 0.99,
+      "f1_score": 0.9635,
+      "support": 400
+    },
+    "02_l": {
+      "precision": 1.0,
+      "recall": 0.915,
+      "f1_score": 0.95561,
+      "support": 400
+    },
+    "03_fist": {
+      "precision": 0.96725,
+      "recall": 0.96,
+      "f1_score": 0.96361,
+      "support": 400
+    },
+    "04_fist_moved": {
+      "precision": 0.978,
+      "recall": 1.0,
+      "f1_score": 0.98888,
+      "support": 400
+    },
+    "05_thumb": {
+      "precision": 0.99502,
+      "recall": 1.0,
+      "f1_score": 0.99751,
+      "support": 400
+    },
+    "06_index": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1_score": 1.0,
+      "support": 400
+    },
+    "07_ok": {
+      "precision": 0.99748,
+      "recall": 0.99,
+      "f1_score": 0.99373,
+      "support": 400
+    },
+    "08_palm_moved": {
+      "precision": 0.9828,
+      "recall": 1.0,
+      "f1_score": 0.99133,
+      "support": 400
+    },
+    "09_c": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1_score": 1.0,
+      "support": 400
+    }
+  },
+  "confusion_matrix": [
+    [
+      396,
+      0,
+      0,
+      1,
+      0,
+      0,
+      0,
+      3,
+      0
+    ],
+    [
+      10,
+      366,
+      13,
+      8,
+      2,
+      0,
+      1,
+      0,
+      0
+    ],
+    [
+      16,
+      0,
+      384,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    [
+      0,
+      0,
+      0,
+      400,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    [
+      0,
+      0,
+      0,
+      0,
+      400,
+      0,
+      0,
+      0,
+      0
+    ],
+    [
+      0,
+      0,
+      0,
+      0,
+      0,
+      400,
+      0,
+      0,
+      0
+    ],
+    [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      396,
+      4,
+      0
+    ],
+    [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      400,
+      0
+    ],
+    [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      400
+    ]
+  ],
+  "error_analysis": {
+    "total_misclassified": 58,
+    "top_confusions": [
+      {
+        "true_class": "03_fist",
+        "pred_class": "01_palm",
+        "count": 16
+      },
+      {
+        "true_class": "02_l",
+        "pred_class": "03_fist",
+        "count": 13
+      },
+      {
+        "true_class": "02_l",
+        "pred_class": "01_palm",
+        "count": 10
+      },
+      {
+        "true_class": "02_l",
+        "pred_class": "04_fist_moved",
+        "count": 8
+      },
+      {
+        "true_class": "07_ok",
+        "pred_class": "08_palm_moved",
+        "count": 4
+      },
+      {
+        "true_class": "01_palm",
+        "pred_class": "08_palm_moved",
+        "count": 3
+      },
+      {
+        "true_class": "02_l",
+        "pred_class": "05_thumb",
+        "count": 2
+      },
+      {
+        "true_class": "01_palm",
+        "pred_class": "04_fist_moved",
+        "count": 1
+      },
+      {
+        "true_class": "02_l",
+        "pred_class": "07_ok",
+        "count": 1
+      }
+    ],
+    "sample_mistakes": [
+      {
+        "index": 290,
+        "subject_id": "08",
+        "true_class": "02_l",
+        "pred_class": "03_fist",
+        "confidence": 0.8588
+      },
+      {
+        "index": 288,
+        "subject_id": "08",
+        "true_class": "02_l",
+        "pred_class": "03_fist",
+        "confidence": 0.8387
+      },
+      {
+        "index": 284,
+        "subject_id": "08",
+        "true_class": "02_l",
+        "pred_class": "03_fist",
+        "confidence": 0.8361
+      },
+      {
+        "index": 286,
+        "subject_id": "08",
+        "true_class": "02_l",
+        "pred_class": "03_fist",
+        "confidence": 0.7222
+      },
+      {
+        "index": 292,
+        "subject_id": "08",
+        "true_class": "02_l",
+        "pred_class": "03_fist",
+        "confidence": 0.7103
+      },
+      {
+        "index": 295,
+        "subject_id": "08",
+        "true_class": "02_l",
+        "pred_class": "04_fist_moved",
+        "confidence": 0.6589
+      },
+      {
+        "index": 282,
+        "subject_id": "08",
+        "true_class": "02_l",
+        "pred_class": "03_fist",
+        "confidence": 0.6485
+      },
+      {
+        "index": 279,
+        "subject_id": "08",
+        "true_class": "02_l",
+        "pred_class": "04_fist_moved",
+        "confidence": 0.6434
+      },
+      {
+        "index": 463,
+        "subject_id": "08",
+        "true_class": "03_fist",
+        "pred_class": "01_palm",
+        "confidence": 0.6319
+      },
+      {
+        "index": 464,
+        "subject_id": "08",
+        "true_class": "03_fist",
+        "pred_class": "01_palm",
+        "confidence": 0.6319
+      },
+      {
+        "index": 277,
+        "subject_id": "08",
+        "true_class": "02_l",
+        "pred_class": "04_fist_moved",
+        "confidence": 0.6282
+      },
+      {
+        "index": 465,
+        "subject_id": "08",
+        "true_class": "03_fist",
+        "pred_class": "01_palm",
+        "confidence": 0.6175
+      }
+    ]
+  },
+  "confusion_matrix_figure": "D:\\Tugas Kuliah\\program\\compis\\reports\\figures\\confusion_matrix_9class.png",
+  "training_curves_figure": "D:\\Tugas Kuliah\\program\\compis\\reports\\figures\\training_curves_9class.png",
+  "misclassified_gallery_figure": "D:\\Tugas Kuliah\\program\\compis\\reports\\figures\\misclassified_gallery_9class.png"
+}

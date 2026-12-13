@@ -1,0 +1,336 @@
+{
+  "completed_at_utc": "2026-12-06T14:26:30.275150+00:00",
+  "device_name": "NVIDIA GeForce RTX 4050 Laptop GPU",
+  "preprocessing_strategy": "tight_square_crop",
+  "input_size": [
+    128,
+    128
+  ],
+  "norm_stats_train": {
+    "mean": [
+      0.148054
+    ],
+    "std": [
+      0.283435
+    ]
+  },
+  "targets": {
+    "min_best_epoch": 2,
+    "min_test_accuracy": 0.85,
+    "min_test_macro_precision": 0.85,
+    "min_test_macro_f1": 0.85,
+    "min_class_recall": 0.5
+  },
+  "winner_exp_name": "exp2_deep_cnn_lr5e4",
+  "winner_meets_all_targets": true,
+  "winner_checkpoint_path": "C:\\Direct D\\Tugas Kuliah\\program\\compis\\models\\checkpoints\\best_baseline_cnn.pt",
+  "confusion_matrix_v2_path": "C:\\Direct D\\Tugas Kuliah\\program\\compis\\reports\\figures\\confusion_matrix_test_v2.png",
+  "experiments": [
+    {
+      "exp_name": "exp1_compact_cnn_lr1e3",
+      "description": "BaselineGestureCNN 4-blok standar (32-64-128-256), dropout 0.4, LR 1e-3, 30 epoch",
+      "architecture": "BaselineGestureCNN",
+      "extra_conv_per_block": false,
+      "dropout": 0.4,
+      "lr": 0.001,
+      "epochs_planned": 30,
+      "epochs_completed": 30,
+      "best_epoch": 29,
+      "total_params": 390890,
+      "trainable_params": 390890,
+      "training_duration_sec": 520.98,
+      "best_val_acc": 1.0,
+      "best_val_macro_f1": 1.0,
+      "best_val_loss": 0.36714,
+      "test_accuracy": 0.964,
+      "test_macro_precision": 0.9695,
+      "test_macro_recall": 0.964,
+      "test_macro_f1": 0.96431,
+      "test_min_class_recall": {
+        "class_name": "03_fist",
+        "recall": 0.825
+      },
+      "meets_all_targets": true,
+      "per_subject_metrics": {
+        "08": {
+          "samples": 2000,
+          "accuracy": 0.928,
+          "macro_precision": 0.94637,
+          "macro_f1": 0.9282
+        },
+        "09": {
+          "samples": 2000,
+          "accuracy": 1.0,
+          "macro_precision": 1.0,
+          "macro_f1": 1.0
+        }
+      },
+      "per_class_report": {
+        "01_palm": {
+          "precision": 0.93632,
+          "recall": 0.9925,
+          "f1_score": 0.96359,
+          "support": 400
+        },
+        "02_l": {
+          "precision": 1.0,
+          "recall": 0.8975,
+          "f1_score": 0.94598,
+          "support": 400
+        },
+        "03_fist": {
+          "precision": 1.0,
+          "recall": 0.825,
+          "f1_score": 0.90411,
+          "support": 400
+        },
+        "04_fist_moved": {
+          "precision": 0.98143,
+          "recall": 0.925,
+          "f1_score": 0.95238,
+          "support": 400
+        },
+        "05_thumb": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1_score": 1.0,
+          "support": 400
+        },
+        "06_index": {
+          "precision": 0.79681,
+          "recall": 1.0,
+          "f1_score": 0.88692,
+          "support": 400
+        },
+        "07_ok": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1_score": 1.0,
+          "support": 400
+        },
+        "08_palm_moved": {
+          "precision": 0.98039,
+          "recall": 1.0,
+          "f1_score": 0.9901,
+          "support": 400
+        },
+        "09_c": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1_score": 1.0,
+          "support": 400
+        },
+        "10_down": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1_score": 1.0,
+          "support": 400
+        }
+      }
+    },
+    {
+      "exp_name": "exp2_deep_cnn_lr5e4",
+      "description": "BaselineGestureCNN lebih dalam (2 conv/blok, 8 conv total), dropout 0.35, LR 5e-4, 30 epoch",
+      "architecture": "BaselineGestureCNN",
+      "extra_conv_per_block": true,
+      "dropout": 0.35,
+      "lr": 0.0005,
+      "epochs_planned": 30,
+      "epochs_completed": 28,
+      "best_epoch": 18,
+      "total_params": 1175210,
+      "trainable_params": 1175210,
+      "training_duration_sec": 715.43,
+      "best_val_acc": 0.997,
+      "best_val_macro_f1": 0.997,
+      "best_val_loss": 0.34621,
+      "test_accuracy": 0.978,
+      "test_macro_precision": 0.9788,
+      "test_macro_recall": 0.978,
+      "test_macro_f1": 0.97792,
+      "test_min_class_recall": {
+        "class_name": "02_l",
+        "recall": 0.9225
+      },
+      "meets_all_targets": true,
+      "per_subject_metrics": {
+        "08": {
+          "samples": 2000,
+          "accuracy": 0.956,
+          "macro_precision": 0.959,
+          "macro_f1": 0.9556
+        },
+        "09": {
+          "samples": 2000,
+          "accuracy": 1.0,
+          "macro_precision": 1.0,
+          "macro_f1": 1.0
+        }
+      },
+      "per_class_report": {
+        "01_palm": {
+          "precision": 0.92982,
+          "recall": 0.9275,
+          "f1_score": 0.92866,
+          "support": 400
+        },
+        "02_l": {
+          "precision": 1.0,
+          "recall": 0.9225,
+          "f1_score": 0.95969,
+          "support": 400
+        },
+        "03_fist": {
+          "precision": 1.0,
+          "recall": 0.93,
+          "f1_score": 0.96373,
+          "support": 400
+        },
+        "04_fist_moved": {
+          "precision": 0.95012,
+          "recall": 1.0,
+          "f1_score": 0.97442,
+          "support": 400
+        },
+        "05_thumb": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1_score": 1.0,
+          "support": 400
+        },
+        "06_index": {
+          "precision": 0.97561,
+          "recall": 1.0,
+          "f1_score": 0.98765,
+          "support": 400
+        },
+        "07_ok": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1_score": 1.0,
+          "support": 400
+        },
+        "08_palm_moved": {
+          "precision": 0.9324,
+          "recall": 1.0,
+          "f1_score": 0.96502,
+          "support": 400
+        },
+        "09_c": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1_score": 1.0,
+          "support": 400
+        },
+        "10_down": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1_score": 1.0,
+          "support": 400
+        }
+      }
+    },
+    {
+      "exp_name": "exp3_mobilenetv3_small_1ch",
+      "description": "MobileNetV3-Small pretrained 1-channel, dropout 0.3, LR 5e-4, 25 epoch",
+      "architecture": "MobileNetV3Small1Ch",
+      "extra_conv_per_block": false,
+      "dropout": 0.3,
+      "lr": 0.0005,
+      "epochs_planned": 25,
+      "epochs_completed": 17,
+      "best_epoch": 7,
+      "total_params": 1527818,
+      "trainable_params": 1527818,
+      "training_duration_sec": 385.51,
+      "best_val_acc": 0.9985,
+      "best_val_macro_f1": 0.9985,
+      "best_val_loss": 0.29068,
+      "test_accuracy": 0.96575,
+      "test_macro_precision": 0.96803,
+      "test_macro_recall": 0.96575,
+      "test_macro_f1": 0.96563,
+      "test_min_class_recall": {
+        "class_name": "03_fist",
+        "recall": 0.8425
+      },
+      "meets_all_targets": true,
+      "per_subject_metrics": {
+        "08": {
+          "samples": 2000,
+          "accuracy": 0.932,
+          "macro_precision": 0.93989,
+          "macro_f1": 0.93111
+        },
+        "09": {
+          "samples": 2000,
+          "accuracy": 0.9995,
+          "macro_precision": 0.9995,
+          "macro_f1": 0.9995
+        }
+      },
+      "per_class_report": {
+        "01_palm": {
+          "precision": 0.86062,
+          "recall": 0.9725,
+          "f1_score": 0.91315,
+          "support": 400
+        },
+        "02_l": {
+          "precision": 0.99728,
+          "recall": 0.915,
+          "f1_score": 0.95437,
+          "support": 400
+        },
+        "03_fist": {
+          "precision": 0.96011,
+          "recall": 0.8425,
+          "f1_score": 0.89747,
+          "support": 400
+        },
+        "04_fist_moved": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1_score": 1.0,
+          "support": 400
+        },
+        "05_thumb": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1_score": 1.0,
+          "support": 400
+        },
+        "06_index": {
+          "precision": 0.97555,
+          "recall": 0.9975,
+          "f1_score": 0.9864,
+          "support": 400
+        },
+        "07_ok": {
+          "precision": 1.0,
+          "recall": 0.93,
+          "f1_score": 0.96373,
+          "support": 400
+        },
+        "08_palm_moved": {
+          "precision": 0.91116,
+          "recall": 1.0,
+          "f1_score": 0.95352,
+          "support": 400
+        },
+        "09_c": {
+          "precision": 0.97561,
+          "recall": 1.0,
+          "f1_score": 0.98765,
+          "support": 400
+        },
+        "10_down": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1_score": 1.0,
+          "support": 400
+        }
+      }
+    }
+  ]
+}

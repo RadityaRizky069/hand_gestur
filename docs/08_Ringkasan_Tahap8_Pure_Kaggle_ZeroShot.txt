@@ -1,0 +1,144 @@
+==============================================================================================
+    RINGKASAN PROGRES TAHAP 8 — PURE KAGGLE ZERO-SHOT WEBCAM ADAPTATION (UNIFIED SILHOUETTE)
+Proyek : Real-Time Hand Gesture Recognition Menggunakan Convolutional Neural Network (CNN)
+Model  : 100% Murni Dataset Kaggle LeapGestRecog (TANPA Data Rekaman/Kalibrasi Webcam)
+==============================================================================================
+Kode Dokumen   : DOK-08 / RINGKASAN TAHAP 8 (PURE KAGGLE ZERO-SHOT SILHOUETTE)
+Tanggal        : 7 Desember 2026
+Environment    : .venv (Python 3.10.0 | PyTorch 2.6.0+cu124 | CUDA 12.4)
+GPU            : NVIDIA GeForce RTX 4050 Laptop GPU
+Status Verif.  : Test Acc 99,02% | Macro Prec 99,06% | Macro F1 99,01% | Min Recall 91,25%
+                 32/32 pytest PASSED | End-to-End Benchmark 21,31 ms/frame (~46,9 FPS)
+==============================================================================================
+
+==============================================================================================
+1. KONFIRMASI MODEL 100% MURNI DATASET KAGGLE (ZERO WEBCAM DATA)
+==============================================================================================
+
+- Sumber Data Latih      : 100% HANYA `data/splits/train.csv` dari dataset Kaggle
+                           LeapGestRecog (14.000 gambar, Subjek 00..06), validasi pada
+                           `val.csv` (2.000 gambar, Subjek 07), dan pengujian pada `test.csv`
+                           (4.000 gambar, Subjek 08..09).
+- Data Webcam / Kalibrasi: NOL (0 sampel). Model `best_kaggle_zeroshot.pt` sama sekali tidak
+                           menggunakan `data/raw/webcam_rgb/` maupun `best_webcam_calibrated.pt`.
+- Penghapusan Auto-Load Kalibrasi di Aplikasi Real-Time:
+  * `configs/realtime_app.yaml` dan `src/inference/realtime_webcam.py` (`resolve_checkpoint_and_label`)
+    diperbarui agar **SELALU** memuat `models/checkpoints/best_kaggle_zeroshot.pt` secara
+    default (tidak lagi memuat `best_webcam_calibrated.pt` secara otomatis).
+  * HUD pojok kiri atas menampilkan label: `Model : Pure Kaggle (LeapGestRecog)`.
+  * Diverifikasi oleh unit test `test_sidebar_prerendered_renderer_and_checkpoint_resolution`.
+
+==============================================================================================
+2. TEKNIK UNIFIED FINGER-PRESERVING SILHOUETTE & DOMAIN RANDOMIZATION
+==============================================================================================
+
+Agar model yang dilatih murni pada citra NIR Kaggle dapat bekerja langsung di webcam RGB
+(zero-shot) tanpa rekam data webcam, kedua domain disatukan menjadi representasi geometri
+siluet tangan yang identik (`128x128`, 1-channel, tangan putih 255 di atas latar hitam 0):
+
+A. Sisi Dataset Kaggle (`src/data/transforms.py` & `src/training/train_kaggle_zeroshot.py`)
+-------------------------------------------------------------------------------------------
+1. `tight_square_silhouette`:
+   - Citra NIR dipotong rapat menjadi kotak persegi 1:1 (`tight_square_hand_crop`, margin 16%).
+   - Dikonversi menjadi siluet biner bersih menggunakan Otsu thresholding adaptif (`max(24,
+     0.60 * Otsu)`) + pembersihan komponen kecil + morphological closing tipis `3x3` (menutup
+     lubang mikro tanpa menutup lubang OK maupun sela jari) + Gaussian blur `3x3`.
+   - Statistik normalisasi dihitung ulang HANYA dari 14.000 siluet `train.csv` Kaggle
+     (`data/processed/kaggle_zeroshot_norm_stats.json`):
+     `mean = [0.201673]`, `std = [0.392091]`.
+2. Domain Randomization Khusus Zero-Shot Webcam (saat training):
+   - Random Morphological Dilation / Erosion (`kernel 3x3`, `p=0,60`, `erode 1x / dilate 1-2x`
+     + re-blur `3x3`) agar CNN kebal terhadap variasi ketebalan jari antara Leap Motion & webcam.
+   - Rotasi acak `+/-30 derajat`, `Affine` (skala `0,78–1,18`, translasi `+/-10%`, shear
+     `+/-10 derajat`, `p=0,85`), `Perspective` ringan (`scale 0,02–0,07`, `p=0,50`), dan
+     `CoarseDropout` ringan (`1–2 lubang`, `p=0,25`).
+
+B. Sisi Webcam RGB (`src/inference/hand_roi.py`)
+------------------------------------------------
+- `build_finger_preserving_silhouette` TIDAK menggunakan convex hull penuh yang menutup sela
+  antar-jari.
+- Masker siluet dibangun dari:
+  1. Poligon telapak tangan ketat hanya dari 6 landmark pangkal (`0, 1, 5, 9, 13, 17`).
+  2. Segmen tulang tiap jari (`HAND_CONNECTIONS`) dengan ketebalan proporsional terhadap
+     jarak pergelangan-pangkal jari tengah.
+  3. Refinement warna kulit adaptif (YCrCb berdasar median telapak pengguna + batas kulit
+     standar) dikombinasikan dengan Otsu lokal di dalam amplop pencarian landmark, lalu
+     di-union dengan core skeleton dan closing `3x3`.
+- Siluet ditempatkan ke kotak persegi `128x128` dengan pengisian ~76% area kotak + Gaussian
+  blur tipis `3x3` — identik secara geometri dan tepi dengan siluet dataset Kaggle.
+
+==============================================================================================
+3. HASIL EVALUASI LENGKAP PADA TEST.CSV (SUBJEK BARU 08 & 09 — 4.000 SAMPEL)
+==============================================================================================
+Sumber: reports/metrics/kaggle_zeroshot_evaluation.json
+Grafik: reports/figures/confusion_matrix_kaggle_zeroshot.png & training_curves_kaggle_zeroshot.png
+
+A. Ringkasan Pelatihan & Metrik Global
+--------------------------------------
+- Arsitektur             : BaselineGestureCNN Deep 8-conv (1.175.210 parameter)
+- Durasi Training        : 827,0 detik (30 epoch, RTX 4050 CUDA AMP=True)
+- Checkpoint Terbaik     : Epoch 23 (Val Accuracy = 98,90% | Val Macro F1 = 98,90% |
+                           Val Loss = 0,3582) -> `models/checkpoints/best_kaggle_zeroshot.pt`
+- Test Accuracy          : 99,02%   [TARGET >= 85% TERCAPAI]
+- Test Macro Precision   : 99,06%   [TARGET >= 85% TERCAPAI]
+- Test Macro Recall      : 99,02%
+- Test Macro F1-Score    : 99,01%
+- Min Class Recall       : 91,25% (`02_l`)  [TARGET >= 60% TERCAPAI]
+- Per Subjek Uji         : Subjek 08 = 98,05% Acc (F1 98,00%) | Subjek 09 = 100,00% Acc
+
+B. Rincian Performa Per Kelas (400 Sampel per Kelas pada test.csv)
+------------------------------------------------------------------
++-----------------+-----------+--------+----------+---------+----------------------------------+
+| Kelas           | Precision | Recall | F1-Score | Support | Catatan Error (Confusion Matrix) |
++=================+===========+========+==========+=========+==================================+
+| 01_palm         |    99,50% | 99,25% |   99,37% |     400 | 397/400 benar (3 ke 08_palm_mov) |
+| 02_l            |   100,00% | 91,25% |   95,42% |     400 | 365/400 benar (20 ke 05, 14 ke 03)|
+| 03_fist         |    96,61% | 99,75% |   98,16% |     400 | 399/400 benar (1 ke 01_palm)     |
+| 04_fist_moved   |   100,00% |100,00% |  100,00% |     400 | 400/400 sempurna                 |
+| 05_thumb        |    95,24% |100,00% |   97,56% |     400 | 400/400 Recall sempurna          |
+| 06_index        |   100,00% |100,00% |  100,00% |     400 | 400/400 sempurna                 |
+| 07_ok           |   100,00% |100,00% |  100,00% |     400 | 400/400 sempurna                 |
+| 08_palm_moved   |    99,26% |100,00% |   99,63% |     400 | 400/400 Recall sempurna          |
+| 09_c            |   100,00% |100,00% |  100,00% |     400 | 400/400 sempurna                 |
+| 10_down         |   100,00% |100,00% |  100,00% |     400 | 400/400 sempurna (0 salah masuk) |
++-----------------+-----------+--------+----------+---------+----------------------------------+
+
+==============================================================================================
+4. HASIL PYTEST, BENCHMARK FPS TERBARU & PANDUAN DEMO BRAVE + YOUTUBE
+==============================================================================================
+
+A. Pengujian Otomatis (`pytest`)
+--------------------------------
+- Perintah : .\.venv\Scripts\python.exe -m pytest -v
+- Hasil    : 32 PASSED, 0 FAILED (durasi 44,47 detik — LULUS 100%)
+- Mencakup seluruh test: `test_action_controller.py` (5/5), `test_model.py` (3/3),
+  `test_realtime_pipeline.py` (5/5), `test_splits.py` (5/5), dan `test_transforms.py` (14/14,
+  termasuk strategi `tight_square_silhouette`).
+
+B. Benchmark Kecepatan Real-Time Terbaru (RTX 4050 CUDA, AMP=True)
+------------------------------------------------------------------
+Sumber: reports/metrics/realtime_benchmark.json
+- Model Aktif                                : Pure Kaggle (LeapGestRecog)
+- MediaPipe HandLandmarker (320px)           : 14,85 ms/frame (p95: 16,30 ms)
+- CNN + Preprocess                           :  4,31 ms/frame (p95:  6,91 ms) -> ~232,0 FPS
+- End-to-End (MediaPipe 320px + CNN CUDA +
+  EMA + ActionController + Pre-rendered UI)  : 21,31 ms/frame (p95: 24,13 ms) -> ~46,9 FPS
+- Status Target >= 30 FPS                    : TERCAPAI (~46,9 FPS, sangat stabil)
+
+C. Perintah Persis untuk Demo Langsung di Brave + YouTube
+---------------------------------------------------------
+1. Buka browser Brave dan putar video / playlist YouTube.
+2. Jalankan aplikasi webcam real-time dari folder proyek (`c:\Direct D\Tugas Kuliah\program\compis`):
+
+       .\.venv\Scripts\python.exe src/inference/realtime_webcam.py --config configs/realtime_app.yaml
+
+3. Pastikan di HUD pojok kiri atas tampil:
+   - `Model : Pure Kaggle (LeapGestRecog)`
+   - `CONTROL: ON [A]` (tekan **`a`** untuk toggle ON/OFF aman saat bersiap)
+   - Tekan **`t`** untuk mode **Always-On-Top** agar jendela webcam mengambang di atas Brave
+   - Tekan **`m`** untuk melihat kotak siluet `ROI 1:1 [M]` (pastikan sela jari terlihat tajam)
+   - Tekan **`c`** untuk reset buffer filter & hold timer | Tekan **`q`** untuk keluar.
+
+==============================================================================================
+          AKHIR RINGKASAN — docs/08_Ringkasan_Tahap8_Pure_Kaggle_ZeroShot.txt
+==============================================================================================

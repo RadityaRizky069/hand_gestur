@@ -1,0 +1,201 @@
+==============================================================================================
+        RINGKASAN PROGRES TAHAP 3 — EDA EMPIRIS, SUBJECT SPLIT & PREPROCESSING PYTORCH
+Proyek : Real-Time Hand Gesture Recognition Menggunakan Convolutional Neural Network (CNN)
+Dataset: LeapGestRecog (https://www.kaggle.com/datasets/gti-upm/leapgestrecog)
+==============================================================================================
+Kode Dokumen   : DOK-03 / RINGKASAN TAHAP 3
+Tanggal        : 6 Desember 2026
+Framework      : PyTorch 2.6.0+cu124 (GPU CUDA aktif)
+Ruang Lingkup  : Setup .venv + PyTorch CUDA, akuisisi & EDA empiris dataset asli,
+                 subject-independent split, pipeline preprocessing & Dataset PyTorch,
+                 serta pengujian unit otomatis (pytest).
+                 (Belum mencakup kode arsitektur model CNN, training loop, maupun webcam.)
+==============================================================================================
+
+==============================================================================================
+1. STATUS VIRTUAL ENVIRONMENT (.venv), PYTORCH CUDA & VERIFIKASI GPU
+==============================================================================================
+
+- Lokasi Environment     : c:\Direct D\Tugas Kuliah\program\compis\.venv\
+- Versi Python           : Python 3.10.0
+- Versi PyTorch          : 2.6.0+cu124
+- Versi Torchvision      : 0.21.0+cu124
+- CUDA Build (PyTorch)   : 12.4 (dipasang via --index-url https://download.pytorch.org/whl/cu124)
+- torch.cuda.is_available: True
+- GPU Terdeteksi PyTorch : NVIDIA GeForce RTX 4050 Laptop GPU (6.141 MiB VRAM)
+- Paket Utama Lainnya    : opencv-python 5.1.0.95, mediapipe 1.3.0, albumentations 2.0.8,
+                           numpy 2.2.6, pandas 2.3.3, scikit-learn 1.7.2, pillow 12.3.0,
+                           matplotlib 3.10.9, seaborn 0.13.2, pyyaml 6.0.4, tqdm 4.70.1,
+                           pytest 8.4.2 (dikunci <9.0.0 untuk kompatibilitas Python 3.10.0),
+                           jupyter 1.1.1, kaggle 1.7.4.5, kagglehub 1.0.2.
+
+==============================================================================================
+2. RINGKASAN TEMUAN EDA EMPIRIS ASLI (DATASET LEAPGESTRECOG)
+==============================================================================================
+Sumber data empiris: reports/metrics/eda_summary.json & 4 grafik di reports/figures/
+
+A. Lokasi, Struktur Folder & Penanganan Duplikat Bersarang
+----------------------------------------------------------
+- Dataset diunduh dan diekstrak otomatis via kagglehub ke data/raw/leapgestrecog/.
+- Root subjek ter-resolve : data/raw/leapgestrecog/leapGestRecog/
+- Temuan Penting Struktur : Terdeteksi 1 direktori duplikat bersarang bawaan arsip Kaggle:
+                            data/raw/leapgestrecog/leapGestRecog/leapGestRecog/
+                            Direktori duplikat tersebut berhasil diisolasi dan diabaikan secara
+                            otomatis baik pada EDA maupun pada pembuatan split CSV sehingga
+                            tidak terjadi penggandaan 40.000 sampel.
+
+B. Jumlah Berkas, Integritas & Properti Citra Aktual
+----------------------------------------------------
+- Total gambar teraudit  : 20.000 citra PNG (100% terbaca, 0 berkas non-gambar)
+- Keseimbangan aktual    : SEIMBANG SEMPURNA — tepat 200 gambar pada seluruh 100 subfolder
+                           (10 subjek 00..09 x 10 kelas 01_palm..10_down; 2.000/subjek;
+                           2.000/kelas; 0 deviasi dari 200).
+- File korup/gagal baca  : 0 file
+- Anomali pola nama file : 0 file (100% sesuai frame_<id_subjek>_<id_kelas>_<nomor>.png)
+- Duplikat eksak SHA-256 : 388 grup duplikat eksak (392 file duplikat ekstra), berupa pasangan
+                           frame berurutan identik bit-per-bit dalam sesi rekaman yang sama
+                           (mis. 00/01_palm/frame_00_01_0002.png == frame_00_01_0003.png).
+- Resolusi aktual        : 100% (20.000/20.000) berukuran 640 x 240 piksel (rasio aspek 8:3)
+- Kanal & Bit Depth      : 100% 1-kanal grayscale (PIL mode 'L'), 8-bit (uint8)
+- Intensitas Piksel NIR  : Mean = 24,9559 | Std = 52,9913 | Min = 0 | p05 = 4 |
+                           Median (p50) = 8 | p95 = 182 | Max = 255.
+                           Proporsi piksel latar gelap (<= 15) mencapai 82,51%.
+
+C. Verifikasi Empiris Hipotesis Kualitas Data dari Tahap 1
+----------------------------------------------------------
+1. Motion Blur (Laplacian Variance):
+   - Rata-rata global = 35,4772 (std = 6,8213; min = 22,3384; median = 34,1791; max = 68,0461).
+   - Ambang p05 ketajaman rendah = 26,0672 (1.000 frame di bawah p05).
+   - HIPOTESIS TERKONFIRMASI: Kelas bergerak memiliki Laplacian variance rata-rata lebih
+     rendah (lebih buram) dibandingkan pasangan kelas statisnya:
+       * 01_palm (31,4164) vs 08_palm_moved (27,2197 — terendah di antara seluruh 10 kelas)
+       * 03_fist (34,6333) vs 04_fist_moved (33,0802)
+   - Temuan visual tambahan (eda_class_samples_grid.png): 04_fist_moved dan 08_palm_moved
+     tampak sebagai variasi sudut/orientasi tangan menyamping dibandingkan pose frontalnya.
+2. Over-Exposure & Frame Gelap Kosong:
+   - Over-exposed frames (>= 5% area piksel >= 250): 0 frame.
+     Rata-rata area piksel >= 250 per kelas sangat rendah (0,07% pada 10_down s.d. 0,83%
+     pada 05_thumb).
+   - Dark / empty frames (mean intensitas <= 5,0)  : 0 frame.
+3. Variasi Antar-Subjek (00 s.d. 09):
+   - HIPOTESIS TERKONFIRMASI: Variasi kecerahan dan ukuran cakupan foreground tangan (>30)
+     antar-subjek cukup besar, dari Subjek 03 (mean intensitas 17,69; foreground 7,84%) hingga
+     Subjek 00 (mean 30,84; foreground 13,30%) dan Subjek 08 (mean 29,86; foreground 14,98%).
+4. Redundansi Temporal & Risiko Data Leakage:
+   - HIPOTESIS TERKONFIRMASI KUAT: Ditemukannya 392 frame duplikat identik bit-per-bit antar-
+     frame berurutan (min MAD = 0,0; max korelasi Pearson = 1,0 pada 2.000 pasang sampel)
+     membuktikan bahwa random split per gambar akan menyebabkan data leakage berat.
+     Subject-Independent Split adalah keharusan mutlak.
+
+D. Visualisasi EDA yang Dihasilkan
+----------------------------------
+- reports/figures/eda_class_samples_grid.png
+- reports/figures/eda_subject_comparison.png
+- reports/figures/eda_intensity_histogram.png
+- reports/figures/eda_quality_blur_exposure.png
+- reports/metrics/eda_summary.json
+
+==============================================================================================
+3. FILE TAHAP 3, RINCIAN SPLIT, NORMALISASI & STRATEGI RESIZE
+==============================================================================================
+
+A. Daftar File Baru & Diperbarui pada Tahap 3
+---------------------------------------------
+File Baru:
+- configs/baseline_nir.yaml            : Konfigurasi split subjek, strategi resize, augmentasi,
+                                         dan DataLoader baseline NIR.
+- src/utils/seed.py                    : Utilitas seed_everything() deterministik (Python,
+                                         NumPy, PyTorch CPU/CUDA).
+- src/utils/config.py                  : Utilitas load_yaml_config() & resolve_project_path().
+- src/data/splits.py                   : Generator train/val/test CSV berbasis subjek (mengacu
+                                         pada eda_summary.json) & penghitung train_norm_stats.
+- src/data/transforms.py               : Pipeline transformasi Albumentations + PyTorch
+                                         (mendukung letterbox_padding & direct_resize).
+- src/data/dataset.py                  : Kelas LeapGestRecogDataset & helper create_dataloaders.
+- tests/test_splits.py                 : Unit test anti data leakage, keseimbangan kelas,
+                                         duplikat path, dan validitas train_norm_stats.json.
+- tests/test_transforms.py             : Unit test bentuk tensor (C, H, W), dtype float32,
+                                         rentang nilai normalisasi, determinisme eval, &
+                                         integrasi DataLoader.
+- data/splits/train.csv                : Manifest data latih (14.000 baris).
+- data/splits/val.csv                  : Manifest data validasi (2.000 baris).
+- data/splits/test.csv                 : Manifest data uji (4.000 baris).
+- data/processed/train_norm_stats.json : Statistik normalisasi mean & std khusus train.csv.
+- docs/03_Ringkasan_Tahap3_EDA_dan_Preprocessing.txt : Dokumen ringkasan Tahap 3 ini.
+
+File Diperbarui:
+- requirements.txt                     : Penguncian pytest>=8.0.0,<9.0.0 (kompatibilitas
+                                         Python 3.10.0) & penambahan kagglehub>=1.0.0.
+- src/data/download_leapgestrecog.py   : Dukungan token Kaggle modern (KAGGLE_API_TOKEN /
+                                         ~/.kaggle/access_token via kagglehub).
+- src/data/eda_leapgestrecog.py        : Isolasi direktori non-subjek/duplikat bersarang
+                                         ('leapGestRecog') dari penghitungan subjek.
+
+B. Rincian Subject-Independent Split (Nol Irisan Subjek)
+--------------------------------------------------------
++-------+------------------------+---------------+------------------+----------------------+
+| Split | ID Subjek              | Jumlah Sampel | Sampel per Kelas | File Manifest        |
++=======+========================+===============+==================+======================+
+| Train | 00, 01, 02, 03, 04,    |        14.000 |            1.400 | data/splits/train.csv|
+|       | 05, 06 (7 subjek)      |               |                  |                      |
+| Val   | 07 (1 subjek)          |         2.000 |              200 | data/splits/val.csv  |
+| Test  | 08, 09 (2 subjek)      |         4.000 |              400 | data/splits/test.csv |
++-------+------------------------+---------------+------------------+----------------------+
+| Total | 10 subjek unik         |        20.000 |            2.000 | 0 file korup dilewati|
++-------+------------------------+---------------+------------------+----------------------+
+
+C. Strategi Resize & Statistik Normalisasi (Khusus TRAIN ONLY)
+--------------------------------------------------------------
+- Dimensi input target   : 128 x 128 piksel, 1 kanal grayscale (tensor (1, 128, 128))
+- Strategi resize utama  : `letterbox_padding` (pad_value = 0)
+  Alasan pemilihan       : Citra asli berukuran 640x240 (rasio aspek 8:3 sangat melebar).
+                           Dengan `letterbox_padding`, citra diskalakan proporsional menjadi
+                           128x48 lalu diberi padding atas/bawah bernilai 0 (selaras dengan
+                           latar gelap NIR 82,51%) sehingga bentuk jari tidak terdistorsi.
+                           Opsi `direct_resize` juga tersedia pada configs/baseline_nir.yaml
+                           untuk eksperimen perbandingan jika diperlukan.
+- Statistik normalisasi  : Dihitung HANYA dari 14.000 sampel train.csv (Subjek 00..06):
+    * Pasca letterbox_padding 128x128 [skala 0..1] : mean = [0.035815], std = [0.132603]
+    * Referensi citra mentah 640x240  [skala 0..1] : raw_mean = [0.095504], raw_std = [0.204354]
+- Augmentasi train       : Rotasi acak +/-15 derajat, translasi +/-8%, skala +/-12% (p=0,7),
+                           serta variasi brightness/contrast +/-15% (p=0,5). Horizontal flip
+                           dinonaktifkan (p=0,0) karena gesture seperti '02_l' & '09_c'
+                           memiliki orientasi asimetris. Split val & test bebas augmentasi.
+
+==============================================================================================
+4. HASIL PENGUJIAN OTOMATIS (PYTEST) & REKOMENDASI MENUJU TAHAP 4
+==============================================================================================
+
+A. Hasil Eksekusi pytest (di dalam .venv)
+-----------------------------------------
+- Perintah : .\.venv\Scripts\python.exe -m pytest -v
+- Hasil    : 13 PASSED, 0 FAILED (durasi 20,70 detik — LULUS 100%)
+- Rincian tes yang lulus:
+  * tests/test_splits.py (5/5 PASSED): deteksi leakage validator, nol irisan subject_id
+    antar train/val/test, kelengkapan & keseimbangan 10 kelas di tiap split, nol filepath
+    duplikat, dan validitas train_norm_stats.json khusus train.
+  * tests/test_transforms.py (8/8 PASSED): bentuk tensor (C, H, W), dtype torch.float32,
+    rentang nilai pasca-normalisasi & determinisme eval pada letterbox_padding & direct_resize
+    untuk 1 maupun 3 kanal, verifikasi border padding letterbox, augmentasi train, dan
+    integrasi LeapGestRecogDataset + DataLoader.
+- Verifikasi tambahan DataLoader pada data asli:
+  * train: 14.000 sampel -> batch (64, 1, 128, 128) torch.float32
+  * val  :  2.000 sampel -> batch (64, 1, 128, 128) torch.float32
+  * test :  4.000 sampel -> batch (64, 1, 128, 128) torch.float32
+
+B. Rekomendasi Singkat untuk Masuk ke Tahap 4 (Pembuatan Arsitektur Baseline CNN)
+---------------------------------------------------------------------------------
+1. Mulai dengan Custom Compact CNN (4 blok Conv2D-BatchNorm-ReLU-MaxPool: 32->64->128->256,
+   diikuti GlobalAveragePooling2D, Dropout 0,3-0,5, dan Linear(256->10)) pada src/models/
+   baseline_cnn.py agar jumlah parameter ringkas dan tahan overfitting terhadap 7 subjek latih.
+2. Sesuaikan dimensi input model dengan konfigurasi Tahap 3: (B, 1, 128, 128) float32, dan
+   verifikasi forward pass pada CPU maupun GPU RTX 4050 (CUDA) serta jumlah parameter model.
+3. Jalankan uji sanity-check pada Tahap 4 (overfit 1 mini-batch kecil) dan unit test dimensi
+   output logits (B, 10) sebelum melangkah ke pelatihan penuh pada Tahap 5.
+4. Catatan keamanan token Kaggle: token API Kaggle telah digunakan untuk mengunduh dataset;
+   disarankan merotasi/menghapus token pada pengaturan akun Kaggle apabila tangkapan layar
+   token pernah dibagikan.
+
+==============================================================================================
+             AKHIR RINGKASAN — docs/03_Ringkasan_Tahap3_EDA_dan_Preprocessing.txt
+==============================================================================================

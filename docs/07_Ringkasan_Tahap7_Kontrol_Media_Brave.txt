@@ -1,0 +1,147 @@
+==============================================================================================
+       RINGKASAN PROGRES TAHAP 7 — KONTROL SISTEM & MEDIA REAL-TIME (BRAVE / YOUTUBE)
+Proyek : Real-Time Hand Gesture Recognition Menggunakan Convolutional Neural Network (CNN)
+Sistem : Windows Global Media Keys + Hold-to-Trigger + Cooldown Anti-Spam + Always-On-Top
+==============================================================================================
+Kode Dokumen   : DOK-07 / RINGKASAN TAHAP 7 (KONTROL MEDIA & SISTEM WINDOWS)
+Tanggal        : 6 Desember 2026
+Environment    : .venv (Python 3.10.0 | PyTorch 2.6.0+cu124 | CUDA 12.4)
+GPU            : NVIDIA GeForce RTX 4050 Laptop GPU
+Status Verif.  : 29/29 pytest PASSED | End-to-End Benchmark 24,73 ms/frame (~40,4 FPS)
+==============================================================================================
+
+==============================================================================================
+1. DAFTAR FILE BARU / DIPERBARUI & CARA KERJA ACTIONCONTROLLER
+==============================================================================================
+
+A. Daftar File Baru & Diperbarui
+--------------------------------
+File Baru:
+- src/inference/action_controller.py   : Modul `ActionController` menggunakan Windows API
+                                         (`ctypes.windll.user32.keybd_event`) untuk Global
+                                         Media Keys, deteksi jendela aktif Brave/YouTube
+                                         (`GetForegroundWindow` + `GetWindowTextW`), screenshot
+                                         asinkron (`PIL.ImageGrab` di background thread), serta
+                                         mesin status Hold-to-Trigger + Cooldown anti-spam.
+- tests/test_action_controller.py      : 5 unit test mock/dry-run (aman tanpa mengubah audio
+                                         laptop) memverifikasi hold-to-trigger, cooldown
+                                         diskrit vs kontinu, toggle ON/OFF, dan seluruh 10 aksi.
+- docs/07_Ringkasan_Tahap7_Kontrol_Media_Brave.txt : Dokumen ringkasan Tahap 7 ini.
+
+File Diperbarui:
+- configs/realtime_app.yaml            : Penambahan section `action_control` (enabled,
+                                         hold_seconds=0.45, discrete_cooldown=1.5,
+                                         continuous_cooldown=0.25, toast_duration_sec=1.2,
+                                         screenshots_dir, dan action_map 10 gesture) serta
+                                         sinkronisasi teks `gesture_guide` pada panel kanan.
+- src/inference/realtime_webcam.py     : Integrasi `ActionController` di loop inferensi,
+                                         tombol `a` (toggle CONTROL ON/OFF), tombol `t`
+                                         (toggle Always-On-Top via `WND_PROP_TOPMOST`),
+                                         indikator status HUD kiri atas, progress bar hold
+                                         di bawah bounding box, serta toast notifikasi aksi.
+
+B. Cara Kerja Mekanisme Anti-Spam & Global Media Keys
+-----------------------------------------------------
+1. Global Media Keys Windows (`user32.keybd_event`):
+   - Perintah seperti `VK_MEDIA_PLAY_PAUSE`, `VK_VOLUME_UP`, `VK_VOLUME_DOWN`, `VK_VOLUME_MUTE`,
+     `VK_MEDIA_NEXT_TRACK`, dan `VK_MEDIA_PREV_TRACK` ditangani secara global oleh sistem
+     Windows Media Session. Karena itu, kontrol YouTube di Brave tetap bekerja mulus walaupun
+     fokus jendela berada pada aplikasi webcam.
+   - Khusus `06_index` (Seek Forward +5s), controller memeriksa judul jendela aktif: jika
+     Brave/YouTube sedang fokus dikirim tombol `VK_RIGHT` (+5 detik), dan jika jendela lain
+     yang fokus otomatis fallback ke `VK_MEDIA_NEXT_TRACK`.
+   - Khusus `09_c` (Screenshot), tangkapan layar penuh via `PIL.ImageGrab` dijalankan di
+     background daemon thread dan disimpan ke `reports/screenshots/screenshot_<timestamp>.png`
+     sehingga tidak pernah memacetkan frame kamera 30 FPS.
+2. Hold-to-Trigger (`0,45 detik`):
+   - Gesture harus terdeteksi stabil terus-menerus selama minimal `0,45 detik` sebelum aksi
+     dieksekusi. Progress bar visual (`HOLD 0%..100%`) ditampilkan langsung di bawah kotak
+     tangan agar pengguna merasakan umpan balik secara real-time.
+3. Cooldown Berbasis Tipe Aksi:
+   - Aksi diskrit (`Play/Pause`, `Mute`, `Next`, `Prev`, `Seek`, `Screenshot`): cooldown
+     `1,5 detik` untuk mencegah klik ganda atau spam saat tangan masih terangkat.
+   - Aksi kontinu (`Volume Up`, `Volume Down`): cooldown cepat `0,25 detik` agar volume bisa
+     naik/turun secara bertahap dan halus cukup dengan menahan gesture.
+
+==============================================================================================
+2. TABEL PEMETAAN FINAL 10 GESTURE -> AKSI NYATA WINDOWS / BRAVE YOUTUBE
+==============================================================================================
+
++---------------+------------------+--------------------+-----------------------------------+-------------+
+| Kelas         | Label Panel Kanan| Deskripsi Gesture  | Aksi Nyata Windows / Brave        | Tipe / CD   |
++===============+==================+====================+===================================+=============+
+| 01_palm       | PAUSE / PLAY     | Telapak Terbuka    | VK_MEDIA_PLAY_PAUSE (0xB3)        | Diskrit 1.5s|
+| 02_l          | VOLUME UP        | Bentuk Huruf L     | VK_VOLUME_UP (0xAF)               | Kontinu .25s|
+| 03_fist       | MUTE / UNMUTE    | Kepalan Tangan     | VK_VOLUME_MUTE (0xAD)             | Diskrit 1.5s|
+| 04_fist_moved | PREVIOUS VIDEO   | Kepalan Bergerak   | VK_MEDIA_PREV_TRACK (0xB1)        | Diskrit 1.5s|
+| 05_thumb      | PLAY / RESUME    | Jempol             | VK_MEDIA_PLAY_PAUSE (0xB3)        | Diskrit 1.5s|
+| 06_index      | SEEK +5s / NEXT  | Jari Telunjuk      | VK_RIGHT (jika Brave fokus) atau  | Diskrit 1.5s|
+|               |                  |                    | fallback VK_MEDIA_NEXT_TRACK      |             |
+| 07_ok         | PLAY / PAUSE     | Simbol OK          | VK_MEDIA_PLAY_PAUSE (0xB3)        | Diskrit 1.5s|
+| 08_palm_moved | NEXT VIDEO       | Telapak Bergerak   | VK_MEDIA_NEXT_TRACK (0xB0)        | Diskrit 1.5s|
+| 09_c          | SCREENSHOT       | Bentuk Huruf C     | PIL.ImageGrab ->                  | Diskrit 1.5s|
+|               |                  |                    | reports/screenshots/screenshot_*  |             |
+| 10_down       | VOLUME DOWN      | Arah Bawah         | VK_VOLUME_DOWN (0xAE)             | Kontinu .25s|
++---------------+------------------+--------------------+-----------------------------------+-------------+
+
+==============================================================================================
+3. HASIL PENGUJIAN OTOMATIS (PYTEST) & VERIFIKASI PERFORMA FPS
+==============================================================================================
+
+A. Pengujian Unit (`pytest`)
+----------------------------
+- Perintah : .\.venv\Scripts\python.exe -m pytest -v
+- Hasil    : 29 PASSED, 0 FAILED (durasi 37,02 detik — LULUS 100%)
+- Rincian:
+  * tests/test_action_controller.py : 5/5 PASSED (hold-to-trigger, discrete cooldown 1.5s,
+    continuous cooldown 0.25s, toggle ON/OFF, seluruh 10 mapping + fallback Brave/non-Brave,
+    dan loader YAML dry_run).
+  * tests/test_model.py             : 3/3 PASSED
+  * tests/test_realtime_pipeline.py : 5/5 PASSED
+  * tests/test_splits.py            : 5/5 PASSED
+  * tests/test_transforms.py        : 11/11 PASSED
+
+B. Verifikasi Benchmark Kecepatan Real-Time (RTX 4050 CUDA, AMP=True)
+---------------------------------------------------------------------
+Sumber: reports/metrics/realtime_benchmark.json (Model aktif: `Webcam Calibrated`)
+- MediaPipe HandLandmarker (320px)          : 18,95 ms/frame (p95: 21,89 ms)
+- CNN + Preprocess                          :  5,34 ms/frame (p95:  6,69 ms) -> ~187,4 FPS
+- End-to-End (MediaPipe + CNN + EMA +
+  ActionController + Pre-rendered UI + Toast): 24,73 ms/frame (p95: 27,79 ms) -> ~40,4 FPS
+- Status Target >= 30 FPS                   : TERCAPAI (tanpa penurunan FPS)
+
+==============================================================================================
+4. PANDUAN DEMO REAL-TIME DENGAN BRAVE + YOUTUBE
+==============================================================================================
+
+1. Buka browser Brave dan putar video atau playlist YouTube (agar `NEXT VIDEO` & `PREVIOUS
+   VIDEO` langsung terlihat berpindah antar video, disarankan membuka playlist YouTube).
+2. Jalankan aplikasi webcam dari direktori proyek (`c:\Direct D\Tugas Kuliah\program\compis`):
+
+       .\.venv\Scripts\python.exe src/inference/realtime_webcam.py --config configs/realtime_app.yaml
+
+3. Persiapan aman sebelum demo:
+   - Tekan **`a`** kapan saja untuk mematikan/menyalakan kontrol aksi (`CONTROL: OFF` merah
+     saat bersiap, lalu tekan `a` lagi menjadi `CONTROL: ON` hijau saat siap demo).
+   - Tekan **`t`** untuk mengaktifkan mode **Always-On-Top** (`TOP: ON`), lalu geser jendela
+     aplikasi webcam ke pojok layar sementara Brave + YouTube memenuhi layar utama.
+4. Uji kontrol langsung di depan kamera:
+   - Tahan gesture selama ~0,45 detik (amati bar `HOLD 0%..100%` di bawah kotak tangan)
+     hingga banner hijau **`AKSI DIEKSEKUSI: ...`** muncul di layar:
+     * Telapak terbuka (`01_palm`) / OK (`07_ok`) / Jempol (`05_thumb`) -> Pause / Play video.
+     * Huruf L (`02_l`) ditahan -> Volume naik bertahap tiap 0,25 detik.
+     * Arah bawah (`10_down`) ditahan -> Volume turun bertahap tiap 0,25 detik.
+     * Kepalan tangan (`03_fist`) -> Mute / Unmute audio sistem.
+     * Telapak bergerak (`08_palm_moved`) / Kepalan bergerak (`04_fist_moved`) -> Next / Prev.
+     * Jari telunjuk (`06_index`) -> Seek +5s saat Brave fokus (atau Next Video fallback).
+     * Huruf C (`09_c`) -> Screenshot otomatis tersimpan di `reports/screenshots/`.
+5. Kontrol keyboard lengkap:
+   - `a` : Toggle Action Control ON / OFF
+   - `t` : Toggle Always-On-Top ON / OFF
+   - `m` : Toggle preview kotak `ROI 1:1`
+   - `c` : Reset buffer filter temporal & hold timer
+   - `q` / `ESC` : Keluar dari aplikasi
+
+==============================================================================================
+           AKHIR RINGKASAN — docs/07_Ringkasan_Tahap7_Kontrol_Media_Brave.txt
+==============================================================================================

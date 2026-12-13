@@ -1,0 +1,138 @@
+==============================================================================================
+    RINGKASAN PROGRES TAHAP 6 — TIGHT SQUARE HAND CROP & MULTI-EXPERIMENT RETRAINING (CUDA)
+Proyek : Real-Time Hand Gesture Recognition Menggunakan Convolutional Neural Network (CNN)
+Dataset: LeapGestRecog (https://www.kaggle.com/datasets/gti-upm/leapgestrecog)
+==============================================================================================
+Kode Dokumen   : DOK-06 / RINGKASAN TAHAP 6 (RETRAINING MULTI-EKSPERIMEN & SINKRONISASI ROI)
+Tanggal        : 6 Desember 2026
+Environment    : .venv (Python 3.10.0 | PyTorch 2.6.0+cu124 | CUDA 12.4)
+GPU            : NVIDIA GeForce RTX 4050 Laptop GPU
+Status Target  : SELURUH TARGET TERLAMPAUI JAUH (>= 85% & Min Recall >= 50%)
+                 Test Acc = 97,80% | Macro Prec = 97,88% | Macro F1 = 97,79% |
+                 Min Class Recall = 92,25% (02_l) | Best Epoch = 18 | 24/24 pytest PASSED
+==============================================================================================
+
+==============================================================================================
+1. PERUBAHAN PREPROCESSING: AUTO TIGHT SQUARE HAND CROP (1:1) & SINKRONISASI ROI WEBCAM
+==============================================================================================
+
+A. Perubahan pada Dataset LeapGestRecog (`src/data/transforms.py`, `configs/baseline_nir.yaml`)
+-----------------------------------------------------------------------------------------------
+- Sebelumnya (Tahap 3–4), strategi `letterbox_padding` pada citra penuh 640x240 -> 128x128
+  menyebabkan citra aktif hanya berukuran 128x48 di tengah bingkai hitam sehingga ukuran tangan
+  menyusut menjadi ~25-35 piksel dan rentan bias posisi horizontal antar-subjek.
+- Pada Tahap 6, preprocessing diubah menjadi **`tight_square_crop`** (`tight_square_hand_crop`):
+  1. Deteksi area siluet tangan menggunakan thresholding adaptif (Otsu x 0,55 dengan batas
+     bawah aman 22) + penyaringan komponen terkoneksi (connected components).
+  2. Pembentukan **kotak persegi 1:1** berpusat pada bounding box tangan dengan margin
+     proporsional `16%` di tiap sisi (dilengkapi zero-padding hitam 0 bila melewati tepi gambar)
+     sehingga tangan secara konsisten mengisi **~70-80% area gambar `128x128`**.
+  3. Penekanan sisa piksel latar sangat gelap (< 14) ke hitam murni `0` agar konsisten dengan
+     masker latar hitam pada ROI webcam.
+- Statistik normalisasi dihitung ulang HANYA dari `data/splits/train.csv` pasca tight crop:
+  * Lama (`letterbox_padding` 128x128) : mean = [0.035815], std = [0.132603]
+  * Baru (`tight_square_crop` 128x128) : mean = [0.148054], std = [0.283435] (>4x lebih kaya)
+- Augmentasi data latih diperkuat untuk mencegah hafalan orientasi/posisi:
+  rotasi acak +/-30 derajat, `Affine` (skala 0,85-1,15; translasi +/-10%; shear +/-8 deg),
+  `RandomBrightnessContrast` (+/-25%), dan `CoarseDropout` (random erasing 1-3 lubang, p=0,35).
+
+B. Sinkronisasi pada Aplikasi Webcam (`src/inference/hand_roi.py`, `realtime_webcam.py`)
+----------------------------------------------------------------------------------------
+- Kanvas melebar 640x240 pada `hand_roi.py` diganti dengan `embed_roi_into_square(128, 0.78)`:
+  area aktif tangan hasil masker hitam murni MediaPipe (21 landmark) dipotong rapat dan
+  ditempatkan ke **kotak persegi 1:1 (`128x128`)** dengan pengisian ~78% area kotak.
+- Kontras piksel foreground tangan dinormalisasi ke rentang terang NIR (85-250) di atas latar
+  hitam pekat `0`.
+- Kotak `ROI 1:1 [M]` pada `realtime_webcam.py` dan `calibrate_webcam.py` kini tampil sebagai
+  kotak persegi `112x112` (bukan strip melebar), dan `eval_tf` memakai statistik normalisasi
+  terbaru (`mean=[0.148054], std=[0.283435]`) dari checkpoint pemenang secara otomatis.
+
+==============================================================================================
+2. TABEL PERBANDINGAN HASIL MULTI-EKSPERIMEN RETRAINING (RTX 4050 CUDA)
+==============================================================================================
+Sumber: reports/metrics/retrain_experiments.json
+Seluruh eksperimen memakai Linear Warmup (3 epoch) + CosineAnnealingLR + Mixed Precision (AMP),
+dengan seleksi checkpoint terbaik pasca-warmup (min_epoch_for_best = 5) agar kurva belajar sehat.
+
++--------------------------+-------------------+--------+--------+--------+--------+--------+--------+------------------+--------+
+| Eksperimen               | Arsitektur (Param)| LR/Drop| BestEp | Val F1 |TestAcc |TestPrec|Test F1 | Min Class Recall | Target |
++==========================+===================+========+========+========+========+========+========+==================+========+
+| Baseline Lama (Tahap 4)  | CompactCNN (390K) |1e-3/.40| Ep 01  | 99,00% | 78,45% | 83,80% | 76,06% | 03_fist (10,75%) | Lama   |
++--------------------------+-------------------+--------+--------+--------+--------+--------+--------+------------------+--------+
+| exp1_compact_cnn_lr1e3   | CompactCNN (390K) |1e-3/.40| Ep 29  |100,00% | 96,40% | 96,95% | 96,43% | 03_fist (82,50%) | LULUS  |
+| exp2_deep_cnn_lr5e4 (*)  | DeepCNN 8c (1,18M)|5e-4/.35| Ep 18  | 99,70% | 97,80% | 97,88% | 97,79% | 02_l    (92,25%) | LULUS* |
+| exp3_mobilenetv3_small   | MobileNetV3(1,53M)|5e-4/.30| Ep 07  | 99,85% | 96,58% | 96,80% | 96,56% | 03_fist (84,25%) | LULUS  |
++--------------------------+-------------------+--------+--------+--------+--------+--------+--------+------------------+--------+
+(*) Pemenang yang disimpan ke `models/checkpoints/best_baseline_cnn.pt`.
+
+Rincian Durasi & Performa Pemenang (`exp2_deep_cnn_lr5e4`):
+- Arsitektur             : BaselineGestureCNN (4 blok x 2 lapisan Conv2d = 8 conv, 32->64->128->256)
+- Jumlah Parameter       : 1.175.210 parameter
+- Durasi Training        : 715,4 detik (28 epoch hingga early stopping; Best Epoch = 18)
+- Generalisasi Per Subjek Uji:
+  * Subjek 08 (2.000 sampel): Acc = 95,60% | Macro Prec = 95,90% | Macro F1 = 95,56%
+                              (melonjak +25,45% dari Tahap 4 sebesar 70,15%)
+  * Subjek 09 (2.000 sampel): Acc = 100,00% | Macro Prec = 100,00% | Macro F1 = 100,00%
+
+==============================================================================================
+3. RINCIAN PERFORMA PER KELAS TERBARU PADA TEST.CSV (SUBJEK 08 & 09 — 4.000 SAMPEL)
+==============================================================================================
+Sumber: reports/metrics/test_evaluation.json & reports/figures/confusion_matrix_test_v2.png
+
++-----------------+-----------+--------+----------+---------+----------------------------------+
+| Kelas           | Precision | Recall | F1-Score | Support | Catatan Error (Confusion Matrix) |
++=================+===========+========+==========+=========+==================================+
+| 01_palm         |    92,98% | 92,75% |   92,87% |     400 | 0 ke 10_down (29 ke 08_palm_mov) |
+| 02_l            |   100,00% | 92,25% |   95,97% |     400 | 0 ke 10_down (21 ke 04, 10 ke 06)|
+| 03_fist         |   100,00% | 93,00% |   96,37% |     400 | 0 ke 10_down/06 (naik dari 10,8%)|
+| 04_fist_moved   |    95,01% |100,00% |   97,44% |     400 | 400/400 benar sempurna           |
+| 05_thumb        |   100,00% |100,00% |  100,00% |     400 | 400/400 benar sempurna           |
+| 06_index        |    97,56% |100,00% |   98,77% |     400 | 400/400 benar sempurna           |
+| 07_ok           |   100,00% |100,00% |  100,00% |     400 | 400/400 benar sempurna           |
+| 08_palm_moved   |    93,24% |100,00% |   96,50% |     400 | 400/400 benar sempurna           |
+| 09_c            |   100,00% |100,00% |  100,00% |     400 | 400/400 benar sempurna           |
+| 10_down         |   100,00% |100,00% |  100,00% |     400 | 400/400 benar sempurna           |
++-----------------+-----------+--------+----------+---------+----------------------------------+
+
+Sorotan Kunci:
+- `01_palm` kini mencapai F1 = 92,87% (Recall 92,75%) dan **0 sampel** tertukar ke `10_down`.
+- `03_fist` melonjak dari Recall 10,75% (F1 19,41%) menjadi **Recall 93,00% (F1 96,37%)**
+  dengan **0 sampel** tertukar ke `10_down` maupun `06_index`.
+- 7 dari 10 kelas meraih Recall 100,00%, dan 4 kelas (`05_thumb`, `07_ok`, `09_c`, `10_down`)
+  meraih Precision, Recall, dan F1 sempurna 100,00%.
+
+Verifikasi Teknis Lanjutan:
+- `pytest` (seluruh suite)  : 24/24 PASSED (100% lulus dalam 45,96 detik).
+- Benchmark RTX 4050 (v2)   : CNN + Preprocess = 4,88 ms (~205,0 FPS);
+                              End-to-End (MediaPipe 320px + Deep CNN + EMA + UI) = 26,66 ms
+                              (p95: 28,59 ms) -> ~37,5 FPS (tetap stabil di atas target 30 FPS).
+
+==============================================================================================
+4. PERINTAH PENGUJIAN LIVE DI WEBCAM & OPSI KALIBRASI WEBCAM
+==============================================================================================
+
+A. Langsung Uji Model Terbaru (`exp2_deep_cnn_lr5e4` + ROI 1:1) di Webcam Real-Time
+-----------------------------------------------------------------------------------
+Jalankan dari direktori proyek (`c:\Direct D\Tugas Kuliah\program\compis`):
+
+    .\.venv\Scripts\python.exe src/inference/realtime_webcam.py --config configs/realtime_app.yaml
+
+- HUD pojok kiri atas menampilkan `Model : NIR TightCrop (BaselineGestureCNN)`.
+- Tekan `m` untuk melihat kotak `ROI 1:1 [M]` (sekarang berbentuk persegi 1:1 di mana tangan
+  terlihat besar dan terpusat di atas latar hitam pekat).
+- Tekan `c` untuk mereset filter temporal, dan tekan `q` untuk keluar.
+
+B. Opsional — Kalibrasi Cepat Webcam (Untuk Akurasi Maksimal pada Kamera RGB Anda)
+----------------------------------------------------------------------------------
+Jika setelah diuji live masih ada perbedaan gaya pose antara kamera depan (RGB) dan kamera
+bawah (NIR), jalankan kalibrasi cepat 1 menit (otomatis memakai `best_baseline_cnn.pt` v2
+terbaru dan ROI kotak 1:1):
+
+    .\.venv\Scripts\python.exe src/training/calibrate_webcam.py --config configs/realtime_app.yaml
+
+Setelah kalibrasi selesai, jalankan ulang `realtime_webcam.py` — aplikasi akan otomatis
+memuat `models/checkpoints/best_webcam_calibrated.pt` (`Model : Webcam Calibrated`).
+
+==============================================================================================
+          AKHIR RINGKASAN — docs/06_Ringkasan_Tahap6_Retraining_dan_Fix_ROI.txt
+==============================================================================================

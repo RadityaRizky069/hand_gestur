@@ -1,0 +1,28 @@
+{
+  "benchmarked_at_utc": "2026-12-13T12:22:43.477131+00:00",
+  "stage": "Tahap 8 (Pure Kaggle Zero-Shot Silhouette + MediaPipe 320px + ActionController + Pre-rendered UI)",
+  "device": "cuda",
+  "device_name": "NVIDIA GeForce RTX 4050 Laptop GPU",
+  "use_amp": true,
+  "active_model": "Pure Kaggle 9-Class (Zero-Shot)",
+  "checkpoint_path": "D:\\Tugas Kuliah\\program\\compis\\models\\checkpoints\\best_kaggle_zeroshot_9class.pt",
+  "mediapipe_detect_width": 320,
+  "cnn_preprocess_and_inference": {
+    "iterations": 200,
+    "mean_latency_ms": 5.292,
+    "p95_latency_ms": 7.012,
+    "max_theoretical_fps": 189.0
+  },
+  "mediapipe_downscaled_detection": {
+    "iterations": 120,
+    "mean_latency_ms": 20.098,
+    "p95_latency_ms": 21.802
+  },
+  "end_to_end_pipeline_with_mediapipe_and_ui": {
+    "iterations": 120,
+    "mean_latency_ms": 28.809,
+    "p95_latency_ms": 30.138,
+    "estimated_fps": 34.7,
+    "meets_30fps_target": true
+  }
+}

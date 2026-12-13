@@ -1,0 +1,115 @@
+{
+  "completed_at_utc": "2026-12-06T13:30:49.770531+00:00",
+  "device_name": "NVIDIA GeForce RTX 4050 Laptop GPU",
+  "use_amp": true,
+  "total_params": 390890,
+  "trainable_params": 390890,
+  "epochs_completed": 9,
+  "best_epoch": 1,
+  "best_val_macro_f1": 0.98999,
+  "best_val_acc": 0.99,
+  "best_val_loss": 0.55226,
+  "training_duration_sec": 244.84,
+  "checkpoint_path": "C:\\Direct D\\Tugas Kuliah\\program\\compis\\models\\checkpoints\\best_baseline_cnn.pt",
+  "history": [
+    {
+      "epoch": 1,
+      "lr": 0.001,
+      "train_loss": 1.16044,
+      "train_acc": 0.76221,
+      "val_loss": 0.55226,
+      "val_acc": 0.99,
+      "val_macro_f1": 0.98999,
+      "val_macro_precision": 0.99034,
+      "epoch_time_sec": 88.74
+    },
+    {
+      "epoch": 2,
+      "lr": 0.0009973,
+      "train_loss": 0.41826,
+      "train_acc": 0.99129,
+      "val_loss": 0.44341,
+      "val_acc": 0.983,
+      "val_macro_f1": 0.98288,
+      "val_macro_precision": 0.98547,
+      "epoch_time_sec": 14.44
+    },
+    {
+      "epoch": 3,
+      "lr": 0.0009891,
+      "train_loss": 0.36837,
+      "train_acc": 0.9975,
+      "val_loss": 0.48592,
+      "val_acc": 0.965,
+      "val_macro_f1": 0.96423,
+      "val_macro_precision": 0.97407,
+      "epoch_time_sec": 19.87
+    },
+    {
+      "epoch": 4,
+      "lr": 0.0009756,
+      "train_loss": 0.35058,
+      "train_acc": 0.99857,
+      "val_loss": 0.74854,
+      "val_acc": 0.828,
+      "val_macro_f1": 0.81364,
+      "val_macro_precision": 0.91001,
+      "epoch_time_sec": 21.38
+    },
+    {
+      "epoch": 5,
+      "lr": 0.0009568,
+      "train_loss": 0.33741,
+      "train_acc": 0.99879,
+      "val_loss": 0.50013,
+      "val_acc": 0.95,
+      "val_macro_f1": 0.94667,
+      "val_macro_precision": 0.96667,
+      "epoch_time_sec": 20.05
+    },
+    {
+      "epoch": 6,
+      "lr": 0.0009331,
+      "train_loss": 0.33062,
+      "train_acc": 0.99871,
+      "val_loss": 0.54977,
+      "val_acc": 0.947,
+      "val_macro_f1": 0.94321,
+      "val_macro_precision": 0.96536,
+      "epoch_time_sec": 20.45
+    },
+    {
+      "epoch": 7,
+      "lr": 0.0009046,
+      "train_loss": 0.32443,
+      "train_acc": 0.99929,
+      "val_loss": 0.44918,
+      "val_acc": 0.9485,
+      "val_macro_f1": 0.94484,
+      "val_macro_precision": 0.96601,
+      "epoch_time_sec": 20.18
+    },
+    {
+      "epoch": 8,
+      "lr": 0.0008717,
+      "train_loss": 0.31687,
+      "train_acc": 0.9995,
+      "val_loss": 0.47219,
+      "val_acc": 0.9485,
+      "val_macro_f1": 0.94484,
+      "val_macro_precision": 0.96601,
+      "epoch_time_sec": 20.17
+    },
+    {
+      "epoch": 9,
+      "lr": 0.0008347,
+      "train_loss": 0.31552,
+      "train_acc": 0.99971,
+      "val_loss": 0.44188,
+      "val_acc": 0.949,
+      "val_macro_f1": 0.94545,
+      "val_macro_precision": 0.96623,
+      "epoch_time_sec": 19.54
+    }
+  ]
+}

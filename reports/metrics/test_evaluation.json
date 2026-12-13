@@ -1,0 +1,240 @@
+{
+  "evaluated_at_utc": "2026-12-06T14:26:30.270574+00:00",
+  "checkpoint_path": "C:\\Direct D\\Tugas Kuliah\\program\\compis\\models\\checkpoints\\best_baseline_cnn.pt",
+  "exp_name": "exp2_deep_cnn_lr5e4",
+  "architecture": "BaselineGestureCNN",
+  "best_epoch": 18,
+  "total_params": 1175210,
+  "training_duration_sec": 715.43,
+  "test_samples": 4000,
+  "test_subjects": [
+    "08",
+    "09"
+  ],
+  "overall_metrics": {
+    "accuracy": 0.978,
+    "macro_precision": 0.9788,
+    "macro_recall": 0.978,
+    "macro_f1": 0.97792,
+    "weighted_f1": 0.97792,
+    "mean_confidence": 0.88885
+  },
+  "target_check": {
+    "target_min_accuracy": 0.85,
+    "target_min_macro_precision": 0.85,
+    "target_min_macro_f1": 0.85,
+    "target_min_class_recall": 0.5,
+    "meets_target": true
+  },
+  "best_class_by_f1": {
+    "class_name": "05_thumb",
+    "f1_score": 1.0
+  },
+  "weakest_class_by_f1": {
+    "class_name": "01_palm",
+    "f1_score": 0.92866
+  },
+  "min_class_recall": {
+    "class_name": "02_l",
+    "recall": 0.9225
+  },
+  "per_subject_metrics": {
+    "08": {
+      "samples": 2000,
+      "accuracy": 0.956,
+      "macro_precision": 0.959,
+      "macro_f1": 0.9556
+    },
+    "09": {
+      "samples": 2000,
+      "accuracy": 1.0,
+      "macro_precision": 1.0,
+      "macro_f1": 1.0
+    }
+  },
+  "per_class_report": {
+    "01_palm": {
+      "precision": 0.92982,
+      "recall": 0.9275,
+      "f1_score": 0.92866,
+      "support": 400
+    },
+    "02_l": {
+      "precision": 1.0,
+      "recall": 0.9225,
+      "f1_score": 0.95969,
+      "support": 400
+    },
+    "03_fist": {
+      "precision": 1.0,
+      "recall": 0.93,
+      "f1_score": 0.96373,
+      "support": 400
+    },
+    "04_fist_moved": {
+      "precision": 0.95012,
+      "recall": 1.0,
+      "f1_score": 0.97442,
+      "support": 400
+    },
+    "05_thumb": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1_score": 1.0,
+      "support": 400
+    },
+    "06_index": {
+      "precision": 0.97561,
+      "recall": 1.0,
+      "f1_score": 0.98765,
+      "support": 400
+    },
+    "07_ok": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1_score": 1.0,
+      "support": 400
+    },
+    "08_palm_moved": {
+      "precision": 0.9324,
+      "recall": 1.0,
+      "f1_score": 0.96502,
+      "support": 400
+    },
+    "09_c": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1_score": 1.0,
+      "support": 400
+    },
+    "10_down": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1_score": 1.0,
+      "support": 400
+    }
+  },
+  "confusion_matrix": [
+    [
+      371,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      29,
+      0,
+      0
+    ],
+    [
+      0,
+      369,
+      0,
+      21,
+      0,
+      10,
+      0,
+      0,
+      0,
+      0
+    ],
+    [
+      28,
+      0,
+      372,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    [
+      0,
+      0,
+      0,
+      400,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    [
+      0,
+      0,
+      0,
+      0,
+      400,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    [
+      0,
+      0,
+      0,
+      0,
+      0,
+      400,
+      0,
+      0,
+      0,
+      0
+    ],
+    [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      400,
+      0,
+      0,
+      0
+    ],
+    [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      400,
+      0,
+      0
+    ],
+    [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      400,
+      0
+    ],
+    [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      400
+    ]
+  ],
+  "confusion_matrix_figure": "C:\\Direct D\\Tugas Kuliah\\program\\compis\\reports\\figures\\confusion_matrix_test_v2.png"
+}

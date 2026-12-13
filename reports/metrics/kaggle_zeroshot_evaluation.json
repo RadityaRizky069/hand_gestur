@@ -1,0 +1,273 @@
+{
+  "evaluated_at_utc": "2026-12-06T16:05:55.135467+00:00",
+  "training_data_source": "100% Pure Kaggle LeapGestRecog (ZERO webcam training/calibration data)",
+  "preprocessing_strategy": "tight_square_silhouette (Otsu + closing 3x3 + GaussianBlur 3x3)",
+  "domain_randomization": {
+    "enabled": true,
+    "random_morphology_prob": 0.6,
+    "rotation_limit_deg": 30,
+    "scale_min": 0.78,
+    "scale_max": 1.18,
+    "shift_limit": 0.1,
+    "shear_limit_deg": 10,
+    "affine_prob": 0.85,
+    "perspective_prob": 0.5,
+    "perspective_scale_max": 0.07,
+    "brightness_contrast_prob": 0.0,
+    "coarse_dropout_prob": 0.25,
+    "coarse_dropout_max_holes": 2,
+    "coarse_dropout_hole_size": 14,
+    "horizontal_flip_prob": 0.0
+  },
+  "norm_stats_train": {
+    "mean": [
+      0.201673
+    ],
+    "std": [
+      0.392091
+    ]
+  },
+  "checkpoint_path": "C:\\Direct D\\Tugas Kuliah\\program\\compis\\models\\checkpoints\\best_kaggle_zeroshot.pt",
+  "architecture": "BaselineGestureCNN (Deep 8-conv)",
+  "total_params": 1175210,
+  "device_name": "NVIDIA GeForce RTX 4050 Laptop GPU",
+  "epochs_completed": 30,
+  "best_epoch": 23,
+  "training_duration_sec": 826.98,
+  "best_val_metrics": {
+    "val_accuracy": 0.989,
+    "val_macro_f1": 0.989,
+    "val_loss": 0.35823
+  },
+  "test_samples": 4000,
+  "test_subjects": [
+    "08",
+    "09"
+  ],
+  "overall_metrics": {
+    "accuracy": 0.99025,
+    "macro_precision": 0.9906,
+    "macro_recall": 0.99025,
+    "macro_f1": 0.99014,
+    "weighted_f1": 0.99014,
+    "mean_confidence": 0.92481
+  },
+  "target_check": {
+    "target_min_accuracy": 0.85,
+    "target_min_macro_precision": 0.85,
+    "target_min_class_recall": 0.6,
+    "meets_target": true
+  },
+  "best_class_by_f1": {
+    "class_name": "04_fist_moved",
+    "f1_score": 1.0
+  },
+  "weakest_class_by_f1": {
+    "class_name": "02_l",
+    "f1_score": 0.95425
+  },
+  "min_class_recall": {
+    "class_name": "02_l",
+    "recall": 0.9125
+  },
+  "per_subject_metrics": {
+    "08": {
+      "samples": 2000,
+      "accuracy": 0.9805,
+      "macro_precision": 0.98185,
+      "macro_f1": 0.98002
+    },
+    "09": {
+      "samples": 2000,
+      "accuracy": 1.0,
+      "macro_precision": 1.0,
+      "macro_f1": 1.0
+    }
+  },
+  "per_class_report": {
+    "01_palm": {
+      "precision": 0.99499,
+      "recall": 0.9925,
+      "f1_score": 0.99374,
+      "support": 400
+    },
+    "02_l": {
+      "precision": 1.0,
+      "recall": 0.9125,
+      "f1_score": 0.95425,
+      "support": 400
+    },
+    "03_fist": {
+      "precision": 0.9661,
+      "recall": 0.9975,
+      "f1_score": 0.98155,
+      "support": 400
+    },
+    "04_fist_moved": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1_score": 1.0,
+      "support": 400
+    },
+    "05_thumb": {
+      "precision": 0.95238,
+      "recall": 1.0,
+      "f1_score": 0.97561,
+      "support": 400
+    },
+    "06_index": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1_score": 1.0,
+      "support": 400
+    },
+    "07_ok": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1_score": 1.0,
+      "support": 400
+    },
+    "08_palm_moved": {
+      "precision": 0.99256,
+      "recall": 1.0,
+      "f1_score": 0.99626,
+      "support": 400
+    },
+    "09_c": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1_score": 1.0,
+      "support": 400
+    },
+    "10_down": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1_score": 1.0,
+      "support": 400
+    }
+  },
+  "confusion_matrix": [
+    [
+      397,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      3,
+      0,
+      0
+    ],
+    [
+      1,
+      365,
+      14,
+      0,
+      20,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    [
+      1,
+      0,
+      399,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    [
+      0,
+      0,
+      0,
+      400,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    [
+      0,
+      0,
+      0,
+      0,
+      400,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    [
+      0,
+      0,
+      0,
+      0,
+      0,
+      400,
+      0,
+      0,
+      0,
+      0
+    ],
+    [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      400,
+      0,
+      0,
+      0
+    ],
+    [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      400,
+      0,
+      0
+    ],
+    [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      400,
+      0
+    ],
+    [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      400
+    ]
+  ],
+  "confusion_matrix_figure": "C:\\Direct D\\Tugas Kuliah\\program\\compis\\reports\\figures\\confusion_matrix_kaggle_zeroshot.png",
+  "training_curves_figure": "C:\\Direct D\\Tugas Kuliah\\program\\compis\\reports\\figures\\training_curves_kaggle_zeroshot.png"
+}

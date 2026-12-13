@@ -1,0 +1,965 @@
+==============================================================================================
+                           ANALISIS DATASET DAN PERENCANAAN PROYEK                            
+Sistem Pengenalan Gesture Tangan Secara Real-Time Menggunakan Convolutional Neural Network
+(CNN) Berbasis Dataset LeapGestRecog
+==============================================================================================
+Kode Dokumen   : DOK-01 / TAHAP ANALISIS & PERENCANAAN
+Tanggal        : 6 Desember 2026
+Status Proyek  : Tahap Analisis Awal (Belum Memasuki Implementasi Kode maupun Pelatihan Model)
+Sumber Dataset : https://www.kaggle.com/datasets/gti-upm/leapgestrecog
+==============================================================================================
+
+==============================================================================================
+RINGKASAN EKSEKUTIF DAN STATUS VERIFIKASI DATA
+==============================================================================================
+
+Dokumen ini menyajikan analisis awal terhadap dataset LeapGestRecog serta rencana pengembangan
+proyek sistem Real-Time Hand Gesture Recognition berbasis Convolutional Neural Network (CNN)
+menggunakan webcam. Ruang lingkup dokumen dibatasi secara ketat pada kajian teknis,
+identifikasi risiko, arsitektur konseptual, alur kerja pengembangan, dan struktur direktori
+proyek. Tidak ada kode program aplikasi, pelatihan model, maupun pembangunan antarmuka yang
+dikerjakan pada tahap ini.
+
+[! KETERBATASAN AKSES DATA ]
+  Pada saat analisis ini disusun, berkas dataset LeapGestRecog belum diunduh dan belum
+  tersedia secara lokal pada direktori kerja proyek. Oleh karena itu, seluruh spesifikasi
+  kuantitatif dataset yang dicantumkan dalam dokumen ini bersumber dari dokumentasi resmi
+  halaman Kaggle (gti-upm/leapgestrecog) serta publikasi ilmiah asli dari penyusun dataset
+  (Mantecón et al., ACIVS 2016 dan PLOS ONE 2019). Verifikasi empiris langsung terhadap
+  integritas berkas lokal (misalnya pemeriksaan citra rusak, distribusi ukuran berkas,
+  kedalaman bit pasti per berkas, atau tingkat keburaman frame) belum dilakukan dan
+  ditetapkan sebagai agenda wajib pada Tahap 2 (Exploratory Data Analysis / EDA).
+
++---------------------+-----------------------------------+----------------------------------+
+| Kategori Informasi  | Cakupan dalam Dokumen Ini         | Status Validasi                  |
++=====================+===================================+==================================+
+| Fakta Terverifikasi | Identitas penyusun (GTI-UPM),     | Terverifikasi dari dokumentasi   |
+|                     | publikasi rujukan (ACIVS 2016 &   | Kaggle dan literatur ilmiah      |
+|                     | PLOS ONE 2019), lisensi CC        |                                  |
+|                     | BY-NC-SA 4.0, jumlah subjek (10   |                                  |
+|                     | orang: 5 pria, 5 wanita), jumlah  |                                  |
+|                     | kelas (10 kelas), jumlah total    |                                  |
+|                     | citra (20.000 frame; 200          |                                  |
+|                     | frame/kelas/subjek), format PNG,  |                                  |
+|                     | resolusi asli 640 x 240 piksel,   |                                  |
+|                     | serta karakteristik sensor NIR    |                                  |
+|                     | 850 nm Leap Motion Controller.    |                                  |
++---------------------+-----------------------------------+----------------------------------+
+| Potensi / Hipotesis | Keberadaan frame buram (motion    | Perlu diverifikasi secara        |
+| Teknis              | blur), oklusi sebagian jari,      | empiris pada tahap EDA           |
+|                     | potensi berkas korup/anomali,     |                                  |
+|                     | serta tingkat tumpang tindih      |                                  |
+|                     | visual antar-kelas pada salinan   |                                  |
+|                     | data aktual.                      |                                  |
++---------------------+-----------------------------------+----------------------------------+
+| Asumsi &            | Pemilihan framework               | Rekomendasi teknis berbasis      |
+| Rekomendasi         | (PyTorch/TensorFlow, OpenCV,      | praktik terbaik computer vision  |
+|                     | MediaPipe), desain CNN baseline,  |                                  |
+|                     | rasio pembagian subjek,           |                                  |
+|                     | spesifikasi perangkat keras,      |                                  |
+|                     | strategi adaptasi domain RGB      |                                  |
+|                     | webcam, serta struktur folder     |                                  |
+|                     | proyek.                           |                                  |
++---------------------+-----------------------------------+----------------------------------+
+
+==============================================================================================
+BAB 1 — ANALISIS DATASET LEAPGESTRECOG
+==============================================================================================
+
+1.1 Sumber, Kepemilikan, dan Lisensi Dataset
+------------------------------------------------
+
+Dataset LeapGestRecog (berjudul resmi Hand Gesture Recognition Database pada platform Kaggle
+dengan slug gti-upm/leapgestrecog) dikembangkan oleh Grupo de Tratamiento de Imágenes (GTI),
+Departamento de Señales, Sistemas y Radiocomunicaciones, Universidad Politécnica de Madrid
+(UPM), Spanyol. Dataset ini pertama kali diperkenalkan dalam publikasi ilmiah oleh Tomás
+Mantecón, Carlos R. del-Blanco, Fernando Jaureguizar, dan Narciso García pada konferensi ACIVS
+2016 dan kemudian diperluas analisisnya pada jurnal PLOS ONE tahun 2019.
+
+- Tautan Sumber Utama: https://www.kaggle.com/datasets/gti-upm/leapgestrecog
+- Publikasi Asli: Mantecón et al. (2016), ACIVS 2016 (DOI: 10.1007/978-3-319-48680-2_5) dan
+  Mantecón et al. (2019), PLOS ONE (DOI: 10.1371/journal.pone.0223320).
+- Lisensi Penggunaan: Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International
+  (CC BY-NC-SA 4.0), sehingga dapat dimanfaatkan untuk keperluan akademik, riset, dan
+  pendidikan non-komersial dengan mencantumkan atribusi sumber.
+- Perkiraan Ukuran Arsip: Sekitar 2,13 GB pada distribusi Kaggle (ukuran pasti setelah
+  ekstraksi perlu dikonfirmasi saat pengunduhan lokal).
+
+1.2 Struktur Folder dan Pembagian Kelas Gesture
+---------------------------------------------------
+
+Berdasarkan dokumentasi Kaggle dan catatan penggunaan resmi, dataset disusun secara hierarkis
+berdasarkan identitas subjek pada tingkat pertama, diikuti oleh subfolder kelas gesture pada
+tingkat kedua. Perlu dicatat bahwa saat diunduh dari Kaggle, direktori root dataset umumnya
+memiliki struktur bersarang (nested) berupa leapgestrecog/leapGestRecog/ karena pengemasan
+arsip asli dari GTI-UPM berada di dalam slug Kaggle.
+
+    leapgestrecog/                      # Direktori root bawaan slug Kaggle
+    └── leapGestRecog/                  # Direktori arsip asli GTI-UPM
+        ├── 00/                         # Subjek 00 (10 subjek total: 00 s.d. 09)
+        │   ├── 01_palm/                # 200 citra PNG sekuensial
+        │   │   ├── frame_00_01_0001.png
+        │   │   ├── frame_00_01_0002.png
+        │   │   └── ... (hingga frame ke-0200)
+        │   ├── 02_l/
+        │   ├── 03_fist/
+        │   ├── 04_fist_moved/
+        │   ├── 05_thumb/
+        │   ├── 06_index/
+        │   ├── 07_ok/
+        │   ├── 08_palm_moved/
+        │   ├── 09_c/
+        │   └── 10_down/
+        ├── 01/
+        ├── ...
+        └── 09/                         # Subjek 09
+
+Pola penamaan berkas pada dokumentasi umumnya mengikuti format
+frame_<id_subjek>_<id_kelas>_<nomor_frame>.png (misalnya frame_00_01_0001.png). Meskipun
+demikian, konsistensi pola nama berkas di seluruh 100 subfolder (10 subjek x 10 kelas) wajib
+diverifikasi secara otomatis pada tahap EDA sebelum menyusun skrip pemuat data.
+
+1.3 Jumlah Kelas, Format Gambar, dan Karakteristik Citra
+------------------------------------------------------------
+
+Dataset terdiri atas 10 kelas gesture tangan yang direkam dari 10 subjek berbeda (5 pria dan 5
+wanita), dengan 200 frame untuk setiap kombinasi subjek dan kelas, sehingga secara teoretis
+memuat 20.000 citra (10 x 10 x 200 = 20.000). Rincian kesepuluh kelas disajikan pada tabel
+berikut.
+
++-------+------------------+--------------------------------------------+--------------------+
+| No    | Nama Folder      | Deskripsi Konseptual Gesture               | Sifat Gesture      |
+|       | Kelas            |                                            |                    |
++=======+==================+============================================+====================+
+| 1     | 01_palm          | Telapak tangan terbuka menghadap sensor    | Statis             |
+|       |                  | secara statis.                             |                    |
++-------+------------------+--------------------------------------------+--------------------+
+| 2     | 02_l             | Bentuk huruf 'L' menggunakan ibu jari dan  | Statis             |
+|       |                  | jari telunjuk.                             |                    |
++-------+------------------+--------------------------------------------+--------------------+
+| 3     | 03_fist          | Kepalan tangan tertutup secara statis.     | Statis             |
++-------+------------------+--------------------------------------------+--------------------+
+| 4     | 04_fist_moved    | Kepalan tangan tertutup yang digerakkan    | Dinamis / Bergerak |
+|       |                  | melintasi area sensor.                     |                    |
++-------+------------------+--------------------------------------------+--------------------+
+| 5     | 05_thumb         | Gesture ibu jari terentang (thumbs-up /    | Statis             |
+|       |                  | arah ibu jari).                            |                    |
++-------+------------------+--------------------------------------------+--------------------+
+| 6     | 06_index         | Jari telunjuk menunjuk sementara jari lain | Statis             |
+|       |                  | terlipat.                                  |                    |
++-------+------------------+--------------------------------------------+--------------------+
+| 7     | 07_ok            | Simbol 'OK' yang dibentuk oleh pertemuan   | Statis             |
+|       |                  | ibu jari dan telunjuk.                     |                    |
++-------+------------------+--------------------------------------------+--------------------+
+| 8     | 08_palm_moved    | Telapak tangan terbuka yang digerakkan     | Dinamis / Bergerak |
+|       |                  | melintasi area sensor.                     |                    |
++-------+------------------+--------------------------------------------+--------------------+
+| 9     | 09_c             | Bentuk huruf 'C' atau tangan melengkung.   | Statis             |
++-------+------------------+--------------------------------------------+--------------------+
+| 10    | 10_down          | Gesture tangan mengarah atau bergerak ke   | Statis / Arah      |
+|       |                  | bawah.                                     | Gerak              |
++-------+------------------+--------------------------------------------+--------------------+
+
+- Format Berkas: PNG (Portable Network Graphics) dengan kompresi lossless sehingga tidak
+  menimbulkan artefak kompresi JPEG.
+- Resolusi Asli: 640 x 240 piksel (lebar 640 piksel, tinggi 240 piksel; rasio aspek melebar
+  8:3). Dalam beberapa pustaka pemuat citra, dimensi larik terbaca sebagai (240, 640) dengan
+  urutan (tinggi, lebar).
+- Kanal Citra: Monokromatik / skala abu-abu (grayscale) hasil akuisisi kamera inframerah,
+  tidak memuat informasi warna RGB.
+- Distribusi Kelas Nominal: Seimbang sempurna secara desain (2.000 citra per kelas; 200 citra
+  per kelas per subjek). Keseimbangan aktual pada berkas lokal akan dikonfirmasi pada tahap
+  EDA.
+
+1.4 Karakteristik Citra Near Infrared (NIR)
+-----------------------------------------------
+
+Seluruh citra pada LeapGestRecog diakuisisi menggunakan perangkat keras Leap Motion Controller
+(generasi pertama). Berdasarkan spesifikasi teknis perangkat dan publikasi GTI-UPM,
+karakteristik pencitraan NIR pada dataset ini mencakup hal-hal berikut:
+
+- Sensor dan Panjang Gelombang: Perangkat dilengkapi dua kamera stereo NIR monokromatik (jarak
+  antar-lensa sekitar 40 mm) dan LED iluminator inframerah yang beroperasi pada panjang
+  gelombang 850 nm (+/- 25 nm).
+- Sudut Pandang dan Laju Frame: Memiliki bidang pandang (Field of View / FOV) sudut lebar
+  sekitar 140 derajat x 120 derajat (berbentuk piramida terbalik ke atas) dengan kapabilitas
+  laju akuisisi tinggi (tipikal hingga 120 Hz).
+- Kontras Objek dan Latar Tinggi: Karena sumber iluminasi NIR berasal langsung dari perangkat
+  di bawah tangan, intensitas pantulan berkurang drastis terhadap kuadrat jarak. Akibatnya,
+  objek tangan yang dekat sensor tampak terang, sementara latar belakang ruangan yang lebih
+  jauh tampak sangat gelap hingga hampir hitam.
+- Ketahanan terhadap Cahaya Tampak: Filter optik pada sensor menyaring sebagian besar cahaya
+  tampak (visible light), sehingga citra NIR jauh lebih stabil terhadap variasi lampu ruangan
+  dibandingkan kamera RGB biasa.
+- Perspektif dan Distorsi Khas: Kamera diletakkan di meja menghadap ke atas (bottom-up view),
+  menghasilkan siluet telapak dan jari dari sisi bawah disertai distorsi lensa sudut lebar
+  (barrel distortion).
+
+1.5 Potensi Masalah Kualitas dan Distribusi Data
+----------------------------------------------------
+
+Untuk menjaga objektivitas ilmiah, potensi permasalahan data dipisahkan antara kondisi yang
+sudah terverifikasi dari struktur dataset/literatur dan hipotesis yang masih harus diperiksa
+saat EDA:
+
+- [Terverifikasi] Jumlah Subjek Sangat Terbatas: Hanya mencakup 10 individu (5 pria dan 5
+  wanita). Walaupun jumlah frame total mencapai 20.000, keragaman anatomi tangan (ukuran jari,
+  proporsi telapak, kelenturan pose) sangat sempit sehingga berisiko tinggi menimbulkan
+  overfitting terhadap identitas subjek.
+- [Terverifikasi] Redundansi Temporal Tinggi: Sebanyak 200 citra pada setiap subfolder berasal
+  dari urutan frame video berdekatan. Frame berturutan (misalnya frame_00_01_0001 dan
+  frame_00_01_0002) memiliki kemiripan piksel yang sangat tinggi.
+- [Terverifikasi] Ambiguitas Kelas Statis vs Bergerak: Pasangan kelas 01_palm vs 08_palm_moved
+  serta 03_fist vs 04_fist_moved menampilkan bentuk tangan dasar yang sama. Pada klasifikasi
+  satu frame tunggal, perbedaan utamanya berpotensi tereduksi menjadi posisi tangan atau
+  keburaman gerak, bukan semantik gerak sejati.
+- [Terverifikasi] Struktur Direktori Bersarang di Kaggle: Adanya direktori
+  leapgestrecog/leapGestRecog/ sering memicu kekeliruan pembacaan jalur berkas atau duplikasi
+  data jika skrip pemindai direktori tidak dikonfigurasi secara cermat.
+- [Perlu Diverifikasi di EDA] Anomali Kualitas Frame Individual: Kemungkinan adanya frame
+  buram (motion blur) pada gesture dinamis, tangan terpotong di tepi FOV, pencahayaan NIR
+  over-exposed saat tangan terlalu dekat, atau berkas gambar rusak/tidak lengkap pada arsip
+  unduhan.
+
+1.6 Keterbatasan Dataset untuk Penggunaan Webcam RGB Real-Time
+------------------------------------------------------------------
+
+Model CNN yang dilatih semata-mata pada LeapGestRecog tidak dapat diharapkan bekerja langsung
+secara akurat pada aliran video webcam RGB biasa. Terdapat kesenjangan domain (domain shift)
+yang fundamental:
+
++-----------+----------------------------+-------------------------+-------------------------+
+| Aspek     | Dataset LeapGestRecog      | Webcam RGB Real-Time    | Implikasi Teknis        |
+|           | (NIR)                      |                         |                         |
++===========+============================+=========================+=========================+
+| Spektrum  | Near Infrared 850 nm, 1    | Cahaya tampak (RGB), 3  | Konversi RGB ke         |
+| & Kanal   | kanal monokromatik         | kanal warna             | grayscale TIDAK         |
+|           |                            |                         | menyamakan sifat        |
+|           |                            |                         | pantulan NIR.           |
++-----------+----------------------------+-------------------------+-------------------------+
+| Latar     | Sangat gelap/hitam dan     | Kompleks, dinamis,      | CNN terlatih NIR mudah  |
+| Belakang  | homogen akibat jatuhnya    | berisi wajah, tubuh,    | gagal karena bingung    |
+|           | intensitas IR              | perabot, dan bayangan   | memisahkan tangan dari  |
+|           |                            |                         | latar belakang.         |
++-----------+----------------------------+-------------------------+-------------------------+
+| Sudut     | Bottom-up (sensor di meja  | Front-facing (kamera    | Geometri jari, siluet,  |
+| Pandang   | menghadap ke atas)         | laptop/monitor          | dan proporsi tangan     |
+|           |                            | menghadap pengguna)     | tampak sangat berbeda.  |
++-----------+----------------------------+-------------------------+-------------------------+
+| Pencahayaan | Iluminasi IR aktif         | Cahaya ambien eksternal | Distribusi kecerahan    |
+|           | internal yang konsisten    | berubah-ubah            | dan kontras jauh lebih  |
+|           |                            | (backlight, redup,      | tidak stabil di webcam. |
+|           |                            | silau)                  |                         |
++-----------+----------------------------+-------------------------+-------------------------+
+| Rasio     | 640 x 240 (8:3, sangat     | Umumnya 640 x 480 (4:3) | Perlu strategi          |
+| Aspek     | melebar)                   | atau 1280 x 720 (16:9)  | cropping/ROI dan resize |
+|           |                            |                         | yang konsisten.         |
++-----------+----------------------------+-------------------------+-------------------------+
+
+[! ASUMSI & REKOMENDASI ]
+  Berdasarkan analisis kesenjangan domain di atas, LeapGestRecog direkomendasikan berperan
+  sebagai: (1) dataset benchmark untuk memvalidasi pipeline preprocessing, protokol
+  evaluasi bebas data leakage, dan arsitektur CNN baseline; serta (2) bahan pembelajaran
+  awal. Untuk mencapai performa yang andal pada webcam RGB real-time, proyek WAJIB
+  menyertakan tahap persiapan/pengumpulan dataset RGB webcam dan pelatihan ulang atau
+  fine-tuning model khusus domain RGB.
+
+==============================================================================================
+BAB 2 — ANALISIS KEBUTUHAN PROYEK
+==============================================================================================
+
+2.1 Bahasa Pemrograman
+--------------------------
+
+Bahasa pemrograman yang direkomendasikan adalah Python (versi 3.10 atau lebih baru). Pemilihan
+Python didasarkan pada kematangan ekosistem pembelajaran mendalam (deep learning), dukungan
+penuh pustaka pengolahan citra real-time, kemudahan eksperimen di notebook, serta
+kompatibilitas lintas sistem operasi. Pada lingkungan lokal tempat analisis ini disusun,
+terdeteksi Python 3.10.0 telah terpasang dan memenuhi syarat minimum.
+
+2.2 Library dan Framework yang Relevan
+------------------------------------------
+
+Berikut adalah rekomendasi tumpukan pustaka perangkat lunak sesuai peran masing-masing dalam
+siklus pengembangan proyek:
+
++------------------------------+------------------------------+------------------------------+
+| Kategori                     | Pustaka / Framework          | Peran Utama dalam Proyek     |
++==============================+==============================+==============================+
+| Deep Learning (Pilihan       | PyTorch + torchvision        | Membangun arsitektur CNN     |
+| Utama)                       | (alternatif: TensorFlow /    | baseline, memuat model       |
+|                              | Keras)                       | pretrained (MobileNetV2/V3), |
+|                              |                              | menjalankan loop training,   |
+|                              |                              | validasi, dan penyimpanan    |
+|                              |                              | bobot.                       |
++------------------------------+------------------------------+------------------------------+
+| Computer Vision & Webcam     | OpenCV (opencv-python)       | Mengakses kamera webcam      |
+|                              |                              | real-time, konversi ruang    |
+|                              |                              | warna, cropping ROI,         |
+|                              |                              | menggambar bounding box,     |
+|                              |                              | label prediksi, dan          |
+|                              |                              | indikator FPS.               |
++------------------------------+------------------------------+------------------------------+
+| Deteksi ROI Tangan           | MediaPipe Hands (Hand        | Mendeteksi lokasi kotak      |
+| (Opsional/Direkomendasikan)  | Landmarker)                  | pembatas (bounding box)      |
+|                              |                              | tangan pada citra webcam RGB |
+|                              |                              | agar CNN fokus               |
+|                              |                              | mengklasifikasi area tangan, |
+|                              |                              | bukan latar belakang.        |
++------------------------------+------------------------------+------------------------------+
+| Augmentasi Citra             | Albumentations atau          | Menerapkan augmentasi        |
+|                              | torchvision.transforms       | spasial dan fotometrik       |
+|                              |                              | secara cepat dan konsisten   |
+|                              |                              | selama pelatihan.            |
++------------------------------+------------------------------+------------------------------+
+| Pengolahan Data & Evaluasi   | NumPy, Pandas, Scikit-learn, | Manajemen metadata dataset,  |
+|                              | Pillow                       | pemisahan data berbasis      |
+|                              |                              | subjek (GroupKFold),         |
+|                              |                              | perhitungan                  |
+|                              |                              | Precision/Recall/F1, dan     |
+|                              |                              | Confusion Matrix.            |
++------------------------------+------------------------------+------------------------------+
+| Visualisasi & Pelacakan      | Matplotlib, Seaborn,         | Visualisasi sampel EDA,      |
+| Eksperimen                   | TensorBoard                  | distribusi data, kurva       |
+|                              |                              | loss/akurasi, dan pemantauan |
+|                              |                              | eksperimen.                  |
++------------------------------+------------------------------+------------------------------+
+| Optimasi Inferensi (Tahap    | ONNX & ONNX Runtime          | Mengekspor model terlatih    |
+| Lanjut)                      |                              | untuk mempercepat inferensi  |
+|                              |                              | CPU real-time dengan latensi |
+|                              |                              | rendah.                      |
++------------------------------+------------------------------+------------------------------+
+| Utilitas Proyek              | PyYAML, Kaggle CLI, pytest   | Konfigurasi hyperparameter   |
+|                              |                              | terpusat, unduh dataset      |
+|                              |                              | reprodusibel, dan pengujian  |
+|                              |                              | unit pipeline.               |
++------------------------------+------------------------------+------------------------------+
+
+[! ASUMSI & REKOMENDASI ]
+  Untuk keseimbangan antara keterbacaan kode, kontrol ketat atas data loader berbasis
+  subjek, dan fleksibilitas ekspor ke ONNX, PyTorch direkomendasikan sebagai framework
+  utama. TensorFlow/Keras tetap menjadi alternatif yang setara apabila tim pengembang
+  lebih familier dengan ekosistem Keras.
+
+2.3 Kebutuhan Perangkat Keras dan Perangkat Lunak
+-----------------------------------------------------
+
+A. Kebutuhan Perangkat Keras (Hardware)
+
++----------------+--------------------------------------+------------------------------------+
+| Komponen       | Spesifikasi Minimum                  | Spesifikasi Direkomendasikan       |
++================+======================================+====================================+
+| Prosesor (CPU) | 4-core modern (Intel Core i5 / AMD   | 6-8 core modern untuk              |
+|                | Ryzen 5 setara)                      | preprocessing cepat dan inferensi  |
+|                |                                      | CPU stabil                         |
++----------------+--------------------------------------+------------------------------------+
+| Memori (RAM)   | 8 GB                                 | 16 GB atau lebih (untuk pemuatan   |
+|                |                                      | batch citra dan eksperimen         |
+|                |                                      | paralel)                           |
++----------------+--------------------------------------+------------------------------------+
+| GPU            | Opsional lokal jika memakai cloud    | NVIDIA GPU dukungan CUDA dengan    |
+| (Pelatihan)    | GPU (Google Colab / Kaggle GPU)      | VRAM >= 6-8 GB (mis. RTX 3060 atau |
+|                |                                      | setara)                            |
++----------------+--------------------------------------+------------------------------------+
+| Penyimpanan    | 10 GB ruang kosong (SSD              | >= 20 GB SSD (untuk arsip dataset  |
+|                | direkomendasikan)                    | ~2,13 GB, data terproses, data     |
+|                |                                      | RGB, dan checkpoint)               |
++----------------+--------------------------------------+------------------------------------+
+| Kamera         | Webcam RGB standar 480p @ 30 FPS     | Webcam RGB 720p @ 30 FPS dengan    |
+| (Inferensi)    |                                      | pencahayaan ruangan merata         |
++----------------+--------------------------------------+------------------------------------+
+
+B. Kebutuhan Perangkat Lunak (Software)
+
+- Sistem Operasi: Windows 10/11, Ubuntu Linux 20.04/22.04+, atau macOS.
+- Lingkungan Python: Python 3.10+ dengan isolasi lingkungan menggunakan venv atau Conda agar
+  dependensi tidak saling berbenturan.
+- Dukungan Akselerasi GPU: Driver NVIDIA terkini beserta runtime CUDA/cuDNN yang sesuai versi
+  PyTorch/TensorFlow (khusus jika pelatihan dilakukan di GPU lokal).
+- Alat Pengembangan & Kontrol Versi: Git untuk pelacakan versi kode/konfigurasi, serta VS Code
+  dan Jupyter Notebook/JupyterLab untuk eksplorasi EDA.
+
+2.4 Kebutuhan Input, Proses, dan Output Sistem
+--------------------------------------------------
+
+Kebutuhan fungsional sistem dibagi menjadi dua alur kerja utama, yakni alur pelatihan/evaluasi
+offline dan alur inferensi real-time:
+
++-----------------+--------------------------+-----------------------+-----------------------+
+| Tahap Alur      | Input Sistem             | Proses Utama          | Output Sistem         |
++=================+==========================+=======================+=======================+
+| Offline:        | Citra NIR LeapGestRecog  | Validasi berkas ->    | Bobot model terbaik   |
+| Pelatihan &     | (dan dataset RGB webcam  | pemisahan berbasis    | (.pt/.onnx), log      |
+| Evaluasi        | pada tahap lanjut)       | subjek ->             | pelatihan, metrik     |
+|                 | beserta metadata subjek  | preprocessing &       | evaluasi (F1, akurasi |
+|                 | dan label kelas.         | augmentasi ->         | per subjek, confusion |
+|                 |                          | training CNN ->       | matrix), dan laporan  |
+|                 |                          | validasi & evaluasi   | eksperimen.           |
+|                 |                          | metrik.               |                       |
++-----------------+--------------------------+-----------------------+-----------------------+
+| Real-Time:      | Aliran video langsung    | Akuisisi frame ->     | Tampilan jendela      |
+| Aplikasi Webcam | (live RGB frames) dari   | deteksi/ekstraksi ROI | video real-time       |
+|                 | webcam pada resolusi     | tangan -> resize &    | dengan kotak ROI      |
+|                 | 640x480 atau 1280x720.   | normalisasi konsisten | tangan, nama kelas    |
+|                 |                          | -> inferensi CNN ->   | gesture terprediksi,  |
+|                 |                          | penyaringan ambang    | skor probabilitas     |
+|                 |                          | kepercayaan           | (%), indikator        |
+|                 |                          | (confidence           | FPS/latensi, serta    |
+|                 |                          | threshold) ->         | status 'No Hand /     |
+|                 |                          | penghalusan temporal  | Uncertain' bila di    |
+|                 |                          | (temporal smoothing). | bawah ambang batas.   |
++-----------------+--------------------------+-----------------------+-----------------------+
+
+==============================================================================================
+BAB 3 — ANALISIS METODE CONVOLUTIONAL NEURAL NETWORK (CNN)
+==============================================================================================
+
+3.1 Alasan Kesesuaian CNN untuk Klasifikasi Citra Gesture Tangan
+--------------------------------------------------------------------
+
+Convolutional Neural Network (CNN) merupakan paradigma arsitektur deep learning yang paling
+sesuai untuk klasifikasi citra gesture tangan berbasis gambar 2D karena karakteristik
+matematis dan strukturalnya selaras dengan sifat citra visual:
+
+- Ekstraksi Fitur Hierarkis Otomatis: Lapisan konvolusi awal menangkap fitur tingkat rendah
+  seperti tepi jari, sudut lengkungan, dan kontras siluet; lapisan menengah membentuk pola
+  ruas jari dan sela antar-jari; lapisan dalam merepresentasikan konfigurasi utuh pose tangan
+  (misalnya lingkaran 'OK' vs telapak terbuka) tanpa memerlukan rekayasa fitur manual
+  (hand-crafted features).
+- Konektivitas Lokal dan Berbagi Bobot (Parameter Sharing): Filter konvolusi berukuran kecil
+  (misalnya 3x3) digeser ke seluruh citra menggunakan bobot yang sama, sehingga jumlah
+  parameter jauh lebih hemat dibandingkan jaringan Multi-Layer Perceptron (MLP) penuh dan
+  lebih tahan terhadap overfitting.
+- Ketahanan Parsial terhadap Pergeseran (Translation Equivariance/Invariance): Kombinasi
+  operasi konvolusi dan pooling membuat model tetap mampu mengenali bentuk gesture meskipun
+  posisi tangan sedikit bergeser di dalam frame.
+- Efisiensi Komputasi untuk Real-Time: Arsitektur CNN modern berukuran ringkas (seperti
+  MobileNet) memanfaatkan depthwise separable convolution sehingga mampu melakukan inferensi
+  dalam hitungan milidetik pada perangkat konsumen.
+
+3.2 Preprocessing Gambar (Konseptual)
+-----------------------------------------
+
+Tahap preprocessing bertujuan menjamin bahwa setiap citra yang masuk ke jaringan memiliki
+format, skala numerik, dan representasi spasial yang seragam baik saat pelatihan maupun saat
+inferensi:
+
+1. Penyesuaian Rasio Aspek dan Ukuran (Resizing): Citra asli LeapGestRecog berukuran 640 x 240
+   (rasio 8:3). Pengubahan ukuran langsung (direct resize) ke bentuk persegi seperti 128 x 128
+   atau 224 x 224 berpotensi mendistorsi proporsi jari (tangan tampak tertekan horizontal).
+   Oleh karena itu, perlu dibandingkan dua pendekatan secara eksperimental pada tahap
+   berikutnya: (a) cropping area aktif tangan (tight bounding box) lalu resize persegi dengan
+   padding proporsional (letterboxing), atau (b) resize proporsional (misalnya 160 x 60 atau
+   224 x 224 dengan padding). Untuk skenario webcam RGB, ekstraksi ROI tangan persegi sebelum
+   resize menjadi kunci utama.
+2. Penyesuaian Kanal Warna: Untuk baseline NIR murni dari nol (from scratch), citra dapat
+   dipertahankan sebagai 1 kanal (grayscale). Apabila menggunakan backbone pretrained ImageNet
+   (yang mengharapkan input 3 kanal), citra grayscale direplikasi ke 3 kanal atau langsung
+   menggunakan 3 kanal RGB pada tahap data webcam.
+3. Normalisasi Intensitas Piksel: Mengubah rentang integer piksel [0, 255] menjadi bilangan
+   titik mengambang [0,0, 1,0], lalu melakukan standardisasi z-score menggunakan nilai
+   rata-rata (mean) dan simpangan baku (std) yang dihitung HANYA dari data latih (atau
+   statistik ImageNet jika menggunakan transfer learning).
+4. Pemisahan Data Sebelum Preprocessing Statistik: Seluruh pemisahan set latih, validasi, dan
+   uji berbasis subjek harus dilakukan terlebih dahulu sebelum menghitung parameter
+   normalisasi atau menerapkan augmentasi agar tidak terjadi kebocoran informasi.
+
+3.3 Arsitektur CNN Baseline yang Direkomendasikan
+-----------------------------------------------------
+
+Proyek ini direkomendasikan menggunakan pendekatan dua lapis arsitektur agar proses
+pengembangan terukur dari sederhana hingga siap produksi real-time:
+
++-----------------+-------------------------------------+------------------------------------+
+| Aspek           | Opsi A: Custom Compact CNN          | Opsi B: Transfer Learning Ringan   |
+|                 | (Baseline Awal NIR)                 | (Target Webcam RGB)                |
++=================+=====================================+====================================+
+| Tujuan          | Baseline eksperimen cepat pada      | Model utama untuk adaptasi citra   |
+| Penggunaan      | LeapGestRecog untuk memvalidasi     | webcam RGB yang berlatar kompleks  |
+|                 | pipeline dan kurva belajar.         | serta kebutuhan inferensi          |
+|                 |                                     | real-time.                         |
++-----------------+-------------------------------------+------------------------------------+
+| Struktur Inti   | 4 blok konvolusi bertingkat:        | Pretrained backbone MobileNetV2    |
+|                 | [Conv2D(3x3) -> BatchNorm -> ReLU   | atau MobileNetV3-Small (bobot      |
+|                 | -> MaxPool(2x2)] dengan filter 32   | ImageNet) yang menggunakan         |
+|                 | -> 64 -> 128 -> 256.                | depthwise separable convolutions.  |
++-----------------+-------------------------------------+------------------------------------+
+| Lapisan         | GlobalAveragePooling2D ->           | GlobalAveragePooling2D ->          |
+| Klasifikasi     | Dropout(0,3-0,5) -> Dense(128,      | Dropout(0,3) ->                    |
+|                 | ReLU) -> Dropout -> Dense(10,       | Linear/Dense(N_kelas, Softmax).    |
+|                 | Softmax).                           |                                    |
++-----------------+-------------------------------------+------------------------------------+
+| Keunggulan      | Ringan, mudah dianalisis,           | Representasi fitur tepi/tekstur    |
+| Utama           | transparan terhadap pengaruh        | RGB sudah kuat dari ImageNet,      |
+|                 | hyperparameter, dan tidak           | konvergensi lebih cepat pada data  |
+|                 | bergantung pada bobot eksternal.    | RGB terbatas, serta sangat efisien |
+|                 |                                     | untuk CPU/edge.                    |
++-----------------+-------------------------------------+------------------------------------+
+
+3.4 Proses Training dan Validation (Konseptual)
+---------------------------------------------------
+
+- Strategi Pembagian Data (Subject-Independent Split): Dari 10 subjek pada LeapGestRecog (00
+  s.d. 09), pembagian tidak boleh dilakukan secara acak per gambar. Sebagai baseline,
+  disarankan pemisahan 7 subjek untuk training (14.000 citra), 1 subjek untuk validation
+  (2.000 citra), dan 2 subjek untuk testing (4.000 citra), atau menggunakan skema validasi
+  silang berbasis kelompok (Group K-Fold / Leave-Two-Subjects-Out) untuk mengukur konsistensi
+  performa lintas pengguna baru.
+- Fungsi Loss dan Optimizer: Categorical Cross-Entropy Loss (dapat dikombinasikan dengan Label
+  Smoothing 0,05-0,1 untuk mencegah model terlalu percaya diri pada prediksi keliru) dengan
+  optimizer Adam atau AdamW (weight decay).
+- Penjadwalan Learning Rate: Menggunakan ReduceLROnPlateau (menurunkan laju belajar saat
+  validation loss stagnan) atau Cosine Annealing agar konvergensi stabil tanpa osilasi.
+- Strategi Transfer Learning (Khusus Opsi B): Dilakukan dalam dua tahap: (1) pembekuan
+  (freezing) backbone dan pelatihan classifier head selama beberapa epoch awal, diikuti (2)
+  pembukaan sebagian/seluruh blok akhir backbone (fine-tuning) dengan learning rate jauh lebih
+  kecil.
+- Checkpointing & Reprodusibilitas: Menyimpan bobot terbaik berdasarkan validation Macro
+  F1-Score atau validation loss terendah, serta menetapkan random seed tetap pada seluruh
+  pustaka.
+
+3.5 Evaluasi Performa Model
+-------------------------------
+
+Evaluasi model harus mencakup metrik klasifikasi statistik sekaligus metrik operasional sistem
+real-time:
+
+- Accuracy, Precision, Recall, dan Macro F1-Score: Macro F1-Score memastikan performa setiap
+  kelas diberi bobot setara dan tidak menutupi kegagalan pada kelas tertentu.
+- Confusion Matrix (10 x 10): Sangat penting untuk mengidentifikasi pasangan kelas yang sering
+  tertukar, khususnya 01_palm vs 08_palm_moved dan 03_fist vs 04_fist_moved.
+- Evaluasi Per Subjek (Cross-Subject Generalization): Melaporkan rata-rata dan simpangan baku
+  akurasi/F1 di tiap subjek uji yang belum pernah dilihat saat pelatihan.
+- Kalibrasi Kepercayaan Prediksi: Menganalisis distribusi skor softmax pada prediksi benar vs
+  salah untuk menentukan ambang batas (confidence threshold) yang tepat pada aplikasi
+  real-time.
+- Metrik Kinerja Real-Time: Rata-rata dan persentil-95 latensi inferensi per frame (ms),
+  throughput end-to-end (FPS), ukuran file model (MB), serta beban penggunaan CPU/GPU.
+
+3.6 Potensi Overfitting dan Strategi Mitigasinya
+----------------------------------------------------
+
+Pada dataset LeapGestRecog, risiko overfitting tergolong sangat tinggi karena meskipun jumlah
+berkas besar (20.000 citra), keragaman independennya rendah (hanya 10 subjek dengan 200 frame
+sangat mirip per sesi). Model dapat dengan mudah menghafal kontur tangan dan posisi spesifik 7
+subjek latih namun gagal pada subjek uji. Strategi penanganannya meliputi:
+
+- Data Augmentation Berbasis Domain: Rotasi acak ringan (+/- 15 derajat), translasi/pergeseran
+  posisi, penskalaan/zoom, variasi kecerahan dan kontras, serta random erasing/cutout ringan.
+  Penerapan horizontal flip harus dikaji per kelas agar tidak membalik makna gesture yang
+  bergantung arah atau tangan kanan/kiri.
+- Regularisasi Arsitektur dan Optimasi: Penggunaan Global Average Pooling (menggantikan
+  Flatten ke lapisan Dense raksasa), Dropout (0,3-0,5), Batch Normalization, L2 Weight Decay
+  (AdamW), dan Label Smoothing.
+- Early Stopping: Menghentikan pelatihan secara otomatis apabila validation loss tidak membaik
+  selama sejumlah epoch berturut-turut (patience).
+- Subsampling / Pengurangan Redundansi Frame (Opsional Eksperimental): Menguji apakah
+  mengambil sampel berkala (misalnya 1 dari setiap N frame berurutan) mengurangi hafalan
+  terhadap frame hampir identik sekaligus mempercepat pelatihan.
+- Pengendalian Kapasitas Model: Memilih arsitektur ringkas yang proporsional dengan keragaman
+  subjek, bukan jaringan raksasa yang mudah menghafal noise.
+
+==============================================================================================
+BAB 4 — ANALISIS TANTANGAN TEKNIS DAN STRATEGI PENANGANAN
+==============================================================================================
+
+Bagian ini merangkum enam tantangan teknis utama yang mengancam keberhasilan sistem pengenalan
+gesture real-time serta strategi mitigasi yang terukur untuk setiap tantangan.
+
+4.1 Perbedaan Citra NIR Dataset dengan Citra RGB Webcam (Domain Shift)
+--------------------------------------------------------------------------
+
+- Akar Masalah: Citra LeapGestRecog dihasilkan sensor NIR 850 nm menghadap ke atas dengan
+  latar belakang gelap homogen, sedangkan webcam menghasilkan citra RGB cahaya tampak
+  menghadap depan dengan tekstur warna kulit, pakaian, dan latar ruangan.
+- Risiko: Model yang dilatih hanya pada citra NIR akan mengalami penurunan akurasi drastis
+  saat diuji langsung pada webcam RGB, meskipun citra RGB diubah menjadi grayscale.
+- Strategi Penanganan: (1) Gunakan LeapGestRecog sebagai baseline untuk menguji arsitektur,
+  pipeline, dan protokol validasi; (2) Kumpulkan dataset RGB webcam sendiri yang
+  merepresentasikan kondisi penggunaan nyata (minimal mencakup variasi subjek, latar, dan
+  pencahayaan) atau padukan dengan dataset gesture RGB publik yang sesuai kelasnya; (3)
+  Terapkan transfer learning berbasis backbone RGB pretrained (MobileNetV2/V3) lalu lakukan
+  fine-tuning pada data RGB target.
+
+4.2 Perbedaan Pencahayaan dan Latar Belakang
+------------------------------------------------
+
+- Akar Masalah: Webcam di lingkungan nyata menghadapi pencahayaan tak terkendali (lampu
+  hangat/dingin, cahaya jendela/backlight, bayangan keras) serta latar belakang yang ramai dan
+  bergerak (wajah pengguna, orang lewat, benda di belakang).
+- Risiko: CNN tanpa lokalisasi tangan dapat mempelajari fitur latar belakang sebagai sinyal
+  semu atau gagal membedakan tangan dari wajah/lengan.
+- Strategi Penanganan: (1) Integrasikan modul lokalisasi ROI tangan (misalnya MediaPipe Hand
+  Detector / bounding box tangan) sebelum klasifikasi CNN agar input CNN terisolasi pada area
+  tangan; (2) Terapkan augmentasi fotometrik agresif saat pelatihan data RGB (color jitter:
+  kecerahan, kontras, saturasi, hue, serta gamma adjustment); (3) Kumpulkan data RGB di
+  beragam ruangan dan kondisi cahaya.
+
+4.3 Variasi Posisi, Orientasi, dan Ukuran Tangan
+----------------------------------------------------
+
+- Akar Masalah: Pengguna webcam tidak selalu menempatkan tangan tepat di tengah frame; jarak
+  tangan ke kamera berubah-ubah (skala besar vs kecil), sudut pergelangan miring, dan pengguna
+  bisa memakai tangan kiri maupun kanan.
+- Risiko: Prediksi menjadi tidak stabil jika tangan berada di tepi frame, terlalu jauh, atau
+  sedikit berputar.
+- Strategi Penanganan: (1) Terapkan cropping adaptif berbasis bounding box tangan dengan
+  margin/padding proporsional (misalnya +20% sekitar tangan) lalu resize ke dimensi persegi
+  standar sehingga skala dan posisi tangan menjadi ternormalisasi; (2) Terapkan augmentasi
+  spasial (random affine, scale, translation, rotation); (3) Rekam sampel pelatihan RGB dari
+  beberapa variasi jarak, sudut, serta kedua tangan.
+
+4.4 Risiko Data Leakage
+---------------------------
+
+- Akar Masalah: Pemisahan acak (random train/val/test split) pada 20.000 frame LeapGestRecog
+  akan menempatkan frame yang sangat mirip dari subjek dan sesi rekaman yang sama ke set latih
+  sekaligus set uji. Risiko serupa juga terjadi jika data webcam RGB direkam beruntun lalu
+  dipecah secara acak.
+- Risiko: Metrik uji tampak sangat tinggi secara semu (misalnya >99%), menutupi kegagalan
+  total model saat menghadapi pengguna baru di dunia nyata.
+- Strategi Penanganan: (1) Terapkan Subject-Independent Split secara ketat berdasarkan ID
+  subjek (folder 00-09) pada LeapGestRecog dan berdasarkan ID subjek/sesi perekaman terpisah
+  pada dataset RGB; (2) Hitung statistik normalisasi hanya pada data latih; (3) Terapkan
+  augmentasi hanya pada set latih, tidak pernah sebelum pemisahan data; (4) Verifikasi nol
+  irisan subjek antar-split melalui pengujian otomatis.
+
+4.5 Kebutuhan Pengujian dan Stabilitas Real-Time
+----------------------------------------------------
+
+- Akar Masalah: Aplikasi interaktif memerlukan respons cepat (target >= 15-30 FPS, latensi <=
+  33-66 ms per frame) serta prediksi yang stabil tanpa berkedip (flickering) saat pengguna
+  bertransisi antar gesture atau saat tidak ada tangan di depan kamera.
+- Risiko: Model terlalu berat menyebabkan video patah-patah; prediksi mentah per frame
+  menimbulkan false positive dan label berubah-ubah cepat.
+- Strategi Penanganan: (1) Pilih arsitektur efisien (MobileNetV2/V3 atau CNN kompak) dan
+  pertimbangkan ekspor ke ONNX Runtime untuk percepatan inferensi CPU; (2) Terapkan deteksi
+  keberadaan tangan dan/atau kelas negatif ('no_gesture') beserta ambang batas kepercayaan
+  (confidence threshold, misalnya 0,70-0,80); (3) Gunakan temporal smoothing (majority voting
+  atau exponential moving average probabilitas pada jendela 5-10 frame terakhir); (4) Lakukan
+  profiling terpisah terhadap waktu akuisisi kamera, preprocessing, inferensi model, dan
+  rendering UI.
+
+4.6 Keterbatasan Klasifikasi Gambar Satu Frame untuk Gesture Dinamis
+------------------------------------------------------------------------
+
+- Akar Masalah: CNN 2D standar memproses setiap frame secara independen tanpa konteks waktu
+  (temporal memory). Padahal LeapGestRecog memuat kelas yang menyiratkan gerakan, seperti
+  04_fist_moved, 08_palm_moved, dan 10_down.
+- Risiko: Pada satu gambar statis, kepalan diam (03_fist) dan kepalan bergerak (04_fist_moved)
+  bisa tampak nyaris identik, sehingga CNN 2D cenderung gagal membedakan keduanya atau
+  bergantung pada artefak motion blur yang tidak andal.
+- Strategi Penanganan: (1) Untuk target sistem CNN 2D berbasis frame tunggal, fokuskan daftar
+  kelas aplikasi real-time pada gesture pose statis yang terpisah jelas secara visual (dan
+  evaluasi performa kelas *_moved secara terpisah dalam laporan baseline NIR agar keterbatasan
+  ini terdokumentasi objektif); (2) Apabila pengenalan gesture dinamis berbasis lintasan
+  menjadi kebutuhan utama pada pengembangan lanjutan, tingkatkan arsitektur menjadi model
+  spatio-temporal (CNN + LSTM/GRU, 3D-CNN, atau kombinasi fitur gerak/optical flow
+  antar-frame).
+
+==============================================================================================
+BAB 5 — RANCANGAN ALUR PENGEMBANGAN PROYEK
+==============================================================================================
+
+Pengembangan proyek dirancang dalam 10 tahapan berurutan yang memiliki tujuan, aktivitas
+utama, keluaran (deliverables), dan kriteria keberhasilan (exit criteria) yang terukur. Setiap
+tahap harus diselesaikan dan diverifikasi sebelum berpindah ke tahap berikutnya.
+
++-----------------------+----------------------+----------------------+----------------------+
+| Tahap                 | Tujuan & Aktivitas   | Keluaran             | Kriteria             |
+|                       | Utama                | (Deliverables)       | Keberhasilan         |
++=======================+======================+======================+======================+
+| 1. Analisis Dataset   | Mengidentifikasi     | Dokumen              | Seluruh spesifikasi  |
+|                       | sumber, struktur,    | 01_Analisis_Proyek_LeapGestRecog | terverifikasi        |
+|                       | karakteristik NIR,   | (PDF & TXT).         | terdokumentasi       |
+|                       | tantangan domain     |                      | jelas; fakta dan     |
+|                       | shift, dan menyusun  |                      | asumsi terpisah      |
+|                       | perencanaan proyek   |                      | tegas.               |
+|                       | secara menyeluruh    |                      |                      |
+|                       | (tahap saat ini).    |                      |                      |
++-----------------------+----------------------+----------------------+----------------------+
+| 2. Exploratory Data   | Mengunduh            | Notebook EDA, tabel  | 100% berkas          |
+| Analysis (EDA)        | LeapGestRecog,       | statistik dataset    | terverifikasi        |
+|                       | memeriksa jumlah     | aktual, dan          | integritasnya;       |
+|                       | berkas aktual per    | ringkasan temuan     | seluruh hipotesis    |
+|                       | subjek dan per       | kualitas data.       | kualitas data pada   |
+|                       | kelas, memvalidasi   |                      | Tahap 1 telah        |
+|                       | dimensi/kanal/format |                      | dikonfirmasi atau    |
+|                       | PNG, mendeteksi      |                      | direvisi.            |
+|                       | berkas               |                      |                      |
+|                       | korup/duplikat,      |                      |                      |
+|                       | serta                |                      |                      |
+|                       | memvisualisasikan    |                      |                      |
+|                       | sampel tiap kelas    |                      |                      |
+|                       | dan variasi          |                      |                      |
+|                       | antar-subjek.        |                      |                      |
++-----------------------+----------------------+----------------------+----------------------+
+| 3. Preprocessing      | Menyusun manifest    | Skrip pipeline data, | Terbukti nol irisan  |
+| Dataset               | metadata (path,      | berkas manifest      | subjek antar-split;  |
+|                       | subject_id,          | split (CSV), dan uji | bentuk tensor dan    |
+|                       | class_id),           | unit verifikasi      | rentang nilai piksel |
+|                       | menerapkan           | bebas data leakage.  | tervalidasi.         |
+|                       | subject-independent  |                      |                      |
+|                       | split                |                      |                      |
+|                       | (train/val/test),    |                      |                      |
+|                       | merancang pipeline   |                      |                      |
+|                       | resize/crop,         |                      |                      |
+|                       | normalisasi, dan     |                      |                      |
+|                       | augmentasi yang      |                      |                      |
+|                       | reprodusibel.        |                      |                      |
++-----------------------+----------------------+----------------------+----------------------+
+| 4. Pembuatan Baseline | Membangun arsitektur | Modul arsitektur CNN | Model mampu overfit  |
+| CNN                   | CNN kompak (Custom   | baseline dan berkas  | subset sangat kecil  |
+|                       | Compact CNN) sebagai | konfigurasi          | (sanity check lulus) |
+|                       | baseline awal,       | hyperparameter       | tanpa galat          |
+|                       | memverifikasi        | (YAML).              | dimensi/numerik.     |
+|                       | dimensi tensor       |                      |                      |
+|                       | forward pass, jumlah |                      |                      |
+|                       | parameter, serta uji |                      |                      |
+|                       | sanity-check pada    |                      |                      |
+|                       | subset kecil.        |                      |                      |
++-----------------------+----------------------+----------------------+----------------------+
+| 5. Training &         | Melatih baseline CNN | Bobot model baseline | Performa lintas      |
+| Evaluasi Model        | pada LeapGestRecog   | NIR, kurva           | subjek terukur       |
+|                       | menggunakan          | pelatihan, confusion | objektif; pasangan   |
+|                       | subject-independent  | matrix, dan laporan  | kelas bermasalah     |
+|                       | split, memantau      | evaluasi.            | (mis. statis vs      |
+|                       | kurva train/val,     |                      | *_moved)             |
+|                       | mengevaluasi Macro   |                      | teridentifikasi.     |
+|                       | F1, confusion        |                      |                      |
+|                       | matrix, dan akurasi  |                      |                      |
+|                       | per subjek uji,      |                      |                      |
+|                       | serta melakukan      |                      |                      |
+|                       | analisis kesalahan.  |                      |                      |
++-----------------------+----------------------+----------------------+----------------------+
+| 6. Pengumpulan /      | Menetapkan himpunan  | Dataset RGB webcam   | Jumlah sampel        |
+| Persiapan Data RGB    | kelas final untuk    | terkurasi dengan     | seimbang antar-kelas |
+| Webcam                | webcam, menyusun     | pemisahan berbasis   | dengan variasi latar |
+|                       | protokol perekaman   | subjek/sesi dan      | dan pencahayaan      |
+|                       | (beragam             | dokumentasi          | memadai serta bebas  |
+|                       | subjek/sesi, jarak,  | akuisisi.            | leakage.             |
+|                       | pencahayaan, latar   |                      |                      |
+|                       | belakang, serta      |                      |                      |
+|                       | kelas no_gesture),   |                      |                      |
+|                       | dan                  |                      |                      |
+|                       | mengumpulkan/mengkurasi |                      |                      |
+|                       | dataset RGB.         |                      |                      |
++-----------------------+----------------------+----------------------+----------------------+
+| 7. Pengembangan Model | Melatih model        | Model terlatih       | Model mencapai       |
+| untuk Input Webcam    | berbasis transfer    | domain RGB           | akurasi/F1 validasi  |
+|                       | learning ringan      | (.pt/.onnx) dan      | lintas subjek/sesi   |
+|                       | (MobileNetV2/V3)     | laporan perbandingan | yang tinggi dengan   |
+|                       | menggunakan ROI      | performa             | latensi inferensi    |
+|                       | tangan pada dataset  | sebelum/sesudah      | rendah.              |
+|                       | RGB, menerapkan      | optimasi.            |                      |
+|                       | augmentasi           |                      |                      |
+|                       | fotometrik &         |                      |                      |
+|                       | spasial, melakukan   |                      |                      |
+|                       | hyperparameter       |                      |                      |
+|                       | tuning, serta        |                      |                      |
+|                       | mengekspor model     |                      |                      |
+|                       | (mis. ONNX).         |                      |                      |
++-----------------------+----------------------+----------------------+----------------------+
+| 8. Integrasi dengan   | Membangun aplikasi   | Aplikasi desktop     | Aplikasi berjalan    |
+| Aplikasi Real-Time    | webcam berbasis      | real-time yang       | stabil tanpa crash,  |
+|                       | OpenCV yang          | terstruktur modular  | responsif, dan       |
+|                       | menggabungkan        | dan berkas           | menampilkan label +  |
+|                       | deteksi ROI tangan,  | konfigurasi          | skor kepercayaan +   |
+|                       | preprocessing        | inferensi.           | FPS.                 |
+|                       | konsisten, inferensi |                      |                      |
+|                       | model, confidence    |                      |                      |
+|                       | threshold, temporal  |                      |                      |
+|                       | smoothing, dan       |                      |                      |
+|                       | tampilan overlay     |                      |                      |
+|                       | informatif.          |                      |                      |
++-----------------------+----------------------+----------------------+----------------------+
+| 9. Pengujian Sistem   | Melakukan pengujian  | Laporan hasil        | Target kinerja       |
+|                       | end-to-end pada      | pengujian sistem     | real-time tercapai   |
+|                       | kondisi nyata        | (fungsional,         | dan seluruh skenario |
+|                       | (pencahayaan         | performa             | uji kritis           |
+|                       | terang/redup, latar  | FPS/latensi, dan uji | terdokumentasi       |
+|                       | berbeda, variasi     | ketahanan kondisi    | beserta batasannya.  |
+|                       | jarak/sudut,         | nyata).              |                      |
+|                       | pengguna baru) serta |                      |                      |
+|                       | mengukur FPS,        |                      |                      |
+|                       | latensi, dan tingkat |                      |                      |
+|                       | false                |                      |                      |
+|                       | positive/negative.   |                      |                      |
++-----------------------+----------------------+----------------------+----------------------+
+| 10. Dokumentasi &     | Merapikan repositori | Laporan akhir        | Proyek dapat         |
+| Penyusunan Laporan    | kode, memperbarui    | lengkap, dokumentasi | direproduksi oleh    |
+| Akhir                 | panduan              | teknis repositori,   | pihak lain           |
+|                       | instalasi/penggunaan | dan materi           | berdasarkan          |
+|                       | (README),            | presentasi/demo.     | dokumentasi yang     |
+|                       | mengarsipkan         |                      | tersedia.            |
+|                       | konfigurasi          |                      |                      |
+|                       | eksperimen, dan      |                      |                      |
+|                       | menyusun laporan     |                      |                      |
+|                       | akhir proyek secara  |                      |                      |
+|                       | komprehensif.        |                      |                      |
++-----------------------+----------------------+----------------------+----------------------+
+
+==============================================================================================
+BAB 6 — REKOMENDASI STRUKTUR FOLDER PROYEK
+==============================================================================================
+
+Agar pengembangan proyek tetap rapi, modular, mudah direproduksi, dan siap dikembangkan dari
+tahap eksperimen hingga aplikasi real-time, disarankan struktur direktori proyek sebagai
+berikut:
+
+    hand-gesture-cnn-realtime/
+    ├── README.md                           # Ringkasan proyek, panduan instalasi, dan cara menjalankan
+    ├── requirements.txt                    # Daftar dependensi Python beserta versi terkunci
+    ├── .gitignore                          # Mengecualikan dataset besar, cache, venv, dan log lokal
+    ├── configs/                            # Konfigurasi eksperimen & inferensi berbasis YAML
+    │   ├── baseline_nir.yaml               # Parameter preprocessing & training baseline LeapGestRecog
+    │   ├── webcam_rgb.yaml                 # Parameter training model domain RGB webcam
+    │   └── realtime_app.yaml               # Ambang kepercayaan, ukuran smoothing, konfigurasi kamera
+    ├── docs/                               # Dokumentasi analisis, perencanaan, dan laporan proyek
+    │   ├── 01_Analisis_Proyek_LeapGestRecog.pdf
+    │   └── 01_Analisis_Proyek_LeapGestRecog.txt
+    ├── data/                               # Penyimpanan data (tidak di-commit ke Git)
+    │   ├── raw/                            # Data mentah asli yang tidak boleh dimodifikasi
+    │   │   ├── leapgestrecog/              # Ekstraksi dataset LeapGestRecog dari Kaggle
+    │   │   └── webcam_rgb/                 # Data mentah hasil akuisisi webcam RGB
+    │   ├── interim/                        # Data antara (mis. hasil crop ROI tangan)
+    │   ├── processed/                      # Data siap latih & berkas manifest split berbasis subjek
+    │   └── splits/                         # Daftar CSV train/val/test berdasarkan ID subjek
+    ├── notebooks/                          # Eksplorasi interaktif dan analisis visual
+    │   ├── 01_eda_leapgestrecog.ipynb      # EDA dataset NIR LeapGestRecog
+    │   ├── 02_eda_webcam_rgb.ipynb         # EDA dataset RGB webcam
+    │   └── 03_error_analysis.ipynb         # Analisis kesalahan prediksi & confusion matrix
+    ├── src/                                # Kode sumber utama yang modular (dibangun mulai Tahap 3+)
+    │   ├── __init__.py
+    │   ├── data/                           # Modul pembacaan dataset, validasi split, & augmentasi
+    │   │   ├── dataset.py
+    │   │   ├── splits.py
+    │   │   └── transforms.py
+    │   ├── models/                         # Definisi arsitektur CNN baseline & transfer learning
+    │   │   ├── baseline_cnn.py
+    │   │   └── mobilenet_classifier.py
+    │   ├── training/                       # Skrip pelatihan, validasi, dan evaluasi model
+    │   │   ├── train.py
+    │   │   └── evaluate.py
+    │   ├── inference/                      # Modul deteksi ROI, smoothing temporal, & aplikasi webcam
+    │   │   ├── hand_roi.py
+    │   │   ├── temporal_filter.py
+    │   │   └── realtime_webcam.py
+    │   └── utils/                          # Utilitas umum (seed, logger, pembaca YAML, metrik)
+    │       ├── config.py
+    │       ├── metrics.py
+    │       └── seed.py
+    ├── models/                             # Artefak model hasil pelatihan
+    │   ├── checkpoints/                    # Bobot model terbaik per eksperimen (.pt/.h5)
+    │   └── exported/                       # Model teroptimasi untuk inferensi (.onnx)
+    ├── reports/                            # Artefak hasil evaluasi dan pengujian
+    │   ├── figures/                        # Grafik kurva loss/akurasi, sampel EDA, confusion matrix
+    │   └── metrics/                        # Ringkasan evaluasi terstruktur (.json/.csv)
+    └── tests/                              # Pengujian otomatis (unit test pipeline & bebas leakage)
+        ├── test_splits.py                  # Memastikan nol irisan subjek antar-split
+        └── test_transforms.py              # Memastikan dimensi dan rentang tensor preprocessing
+
+6.1 Penjelasan Fungsi Folder dan Berkas Utama
+-------------------------------------------------
+
++--------------------------------------------+--------------------------------------------+
+| Folder / Berkas                            | Fungsi Utama                               |
++============================================+============================================+
+| configs/                                   | Memisahkan hyperparameter dan pengaturan   |
+|                                            | sistem dari kode sumber agar eksperimen    |
+|                                            | mudah diulang dan dibandingkan tanpa       |
+|                                            | mengubah skrip inti.                       |
++--------------------------------------------+--------------------------------------------+
+| docs/                                      | Menyimpan dokumen perencanaan, hasil       |
+|                                            | analisis proyek, desain sistem, serta      |
+|                                            | laporan akhir.                             |
++--------------------------------------------+--------------------------------------------+
+| data/raw/, interim/, processed/, splits/   | Memisahkan data mentah yang bersifat       |
+|                                            | immutable dari data terproses serta berkas |
+|                                            | CSV pemisahan subjek agar integritas data  |
+|                                            | terjaga dan bebas data leakage.            |
++--------------------------------------------+--------------------------------------------+
+| notebooks/                                 | Digunakan khusus untuk eksplorasi visual   |
+|                                            | (EDA) dan analisis kesalahan, sementara    |
+|                                            | logika produksi tetap berada di folder     |
+|                                            | src/.                                      |
++--------------------------------------------+--------------------------------------------+
+| src/data/, models/, training/, inference/, | Memisahkan tanggung jawab modul secara     |
+| utils/                                     | tegas (separation of concerns) antara      |
+|                                            | pemuatan data, definisi jaringan,          |
+|                                            | pelatihan, dan inferensi real-time.        |
++--------------------------------------------+--------------------------------------------+
+| models/checkpoints/ & exported/            | Memisahkan bobot hasil pelatihan dari      |
+|                                            | artefak model teroptimasi (ONNX) yang      |
+|                                            | dipakai aplikasi real-time.                |
++--------------------------------------------+--------------------------------------------+
+| reports/figures/ & metrics/                | Menyimpan seluruh bukti evaluasi           |
+|                                            | eksperimen secara terorganisasi untuk      |
+|                                            | keperluan analisis maupun penulisan        |
+|                                            | laporan akhir.                             |
++--------------------------------------------+--------------------------------------------+
+| tests/                                     | Menjamin keandalan komponen kritis,        |
+|                                            | khususnya validasi otomatis bahwa tidak    |
+|                                            | ada kebocoran subjek antar-split dan       |
+|                                            | dimensi input selalu konsisten.            |
++--------------------------------------------+--------------------------------------------+
+| README.md, requirements.txt, .gitignore    | Menjamin kemudahan instalasi,              |
+|                                            | reprodusibilitas lingkungan perangkat      |
+|                                            | lunak, dan kebersihan repositori Git dari  |
+|                                            | berkas biner berukuran besar.              |
++--------------------------------------------+--------------------------------------------+
+
+==============================================================================================
+BAB 7 — RINGKASAN KEPUTUSAN PERENCANAAN DAN REFERENSI
+==============================================================================================
+
+7.1 Ringkasan Rekomendasi Kunci untuk Tahap Berikutnya
+----------------------------------------------------------
+
+1. Lanjutkan ke Tahap 2 (EDA) Sebelum Coding Model: Unduh dataset LeapGestRecog secara lokal
+   dan lakukan audit empiris penuh atas jumlah berkas, dimensi, kanal, penamaan, dan sampel
+   visual tiap kelas dan subjek.
+2. Wajibkan Subject-Independent Split: Seluruh evaluasi pada LeapGestRecog maupun dataset RGB
+   webcam harus memisahkan data berdasarkan ID subjek (bukan acak per frame) guna mencegah
+   data leakage.
+3. Pisahkan Peran Dataset NIR dan RGB: Manfaatkan LeapGestRecog sebagai benchmark
+   metodologi/baseline CNN, lalu kembangkan dataset RGB webcam dan model transfer learning
+   ringan (MobileNetV2/V3) berbasis ROI tangan untuk aplikasi real-time.
+4. Batasi Kelas Real-Time CNN 2D pada Pose Statis: Dokumentasikan keterbatasan klasifikasi
+   frame tunggal terhadap kelas bergerak (04_fist_moved, 08_palm_moved), dan definisikan kelas
+   target yang terpisah tegas secara visual pada aplikasi webcam.
+
+7.2 Daftar Referensi dan Sumber Terverifikasi
+-------------------------------------------------
+
+1. Kaggle Dataset (GTI-UPM): Grupo de Tratamiento de Imágenes (UPM), 'Hand Gesture Recognition
+   Database (LeapGestRecog)', Kaggle. Tersedia di:
+   https://www.kaggle.com/datasets/gti-upm/leapgestrecog
+2. Publikasi Konferensi Asli (ACIVS 2016): T. Mantecón, C. R. del-Blanco, F. Jaureguizar, dan
+   N. García, 'Hand Gesture Recognition using Infrared Imagery Provided by Leap Motion
+   Controller', dalam Proc. 17th International Conference on Advanced Concepts for Intelligent
+   Vision Systems (ACIVS 2016), Lecture Notes in Computer Science, vol. 10016, Springer, 2016.
+   DOI: https://doi.org/10.1007/978-3-319-48680-2_5 | Repositori UPM:
+   https://oa.upm.es/46527/1/INVE_MEM_2016_255554.pdf
+3. Publikasi Jurnal Lanjutan (PLOS ONE 2019): T. Mantecón, C. R. del-Blanco, F. Jaureguizar,
+   dan N. García, 'A real-time gesture recognition system using near-infrared imagery', PLOS
+   ONE, vol. 14, no. 10, e0223320, 2019. DOI: https://doi.org/10.1371/journal.pone.0223320
+4. Arsitektur CNN Ringan (MobileNetV2): M. Sandler, A. Howard, M. Zhu, A. Zhmoginov, dan L.-C.
+   Chen, 'MobileNetV2: Inverted Residuals and Linear Bottlenecks', Proc. IEEE/CVF Conference
+   on Computer Vision and Pattern Recognition (CVPR), 2018. Tersedia di:
+   https://arxiv.org/abs/1801.04381
+5. Dokumentasi PyTorch: PyTorch Contributors, 'PyTorch Documentation'. Tersedia di:
+   https://pytorch.org/docs/
+6. Dokumentasi TensorFlow / Keras: TensorFlow Authors, 'TensorFlow Documentation'. Tersedia
+   di: https://www.tensorflow.org/
+7. Dokumentasi OpenCV: OpenCV Team, 'OpenCV Documentation'. Tersedia di:
+   https://docs.opencv.org/
+8. Dokumentasi MediaPipe Hand Landmarker: Google AI Edge, 'Hand landmarks detection guide
+   (MediaPipe)'. Tersedia di:
+   https://ai.google.dev/edge/mediapipe/solutions/vision/hand_landmarker
+9. Dokumentasi ONNX Runtime: ONNX Runtime Contributors, 'ONNX Runtime Documentation'. Tersedia
+   di: https://onnxruntime.ai/docs/
+
+==============================================================================================
+                       AKHIR DOKUMEN — 01_Analisis_Proyek_LeapGestRecog                       
+==============================================================================================

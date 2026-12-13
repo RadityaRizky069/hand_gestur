@@ -1,0 +1,219 @@
+==============================================================================================
+                 RINGKASAN PROGRES TAHAP 2 — SETUP PROYEK (PYTORCH) & EDA
+Proyek: Real-Time Hand Gesture Recognition Menggunakan Convolutional Neural Network (CNN)
+Dataset: LeapGestRecog (https://www.kaggle.com/datasets/gti-upm/leapgestrecog)
+==============================================================================================
+Kode Dokumen   : DOK-02 / RINGKASAN TAHAP 2
+Tanggal        : 6 Desember 2026
+Framework      : PyTorch (tanpa TensorFlow/Keras)
+Ruang Lingkup  : Inisialisasi struktur proyek, cek environment, helper akuisisi & skrip EDA
+                 (Belum mencakup kode arsitektur CNN, training loop, maupun aplikasi webcam)
+==============================================================================================
+
+==============================================================================================
+1. DAFTAR FOLDER DAN FILE YANG BERHASIL DIBUAT / DIPINDAHKAN
+==============================================================================================
+
+A. Struktur Direktori yang Dibuat (Sesuai Bab 6 Dokumen Analisis)
+-----------------------------------------------------------------
+- configs/
+- docs/
+- data/raw/leapgestrecog/
+- data/raw/webcam_rgb/
+- data/interim/
+- data/processed/
+- data/splits/
+- notebooks/
+- src/
+- src/data/
+- src/models/
+- src/training/
+- src/inference/
+- src/utils/
+- models/checkpoints/
+- models/exported/
+- reports/figures/
+- reports/metrics/
+- tests/
+
+B. File Baru yang Dibuat
+------------------------
+- requirements.txt                       : Daftar dependensi Python khusus ekosistem PyTorch
+                                           (torch, torchvision, opencv-python, mediapipe,
+                                           albumentations, numpy, pandas, scikit-learn,
+                                           pillow, matplotlib, seaborn, pyyaml, pytest,
+                                           tqdm, jupyter, serta kaggle opsional).
+- .gitignore                             : Mengabaikan data/, models/, venv/, .venv/,
+                                           __pycache__/, .ipynb_checkpoints/, log lokal,
+                                           dan kredensial (kaggle.json, .env).
+- README.md                              : Dokumentasi awal proyek, struktur direktori,
+                                           panduan setup PyTorch + CUDA, panduan unduh/ekstrak
+                                           dataset, dan cara menjalankan EDA.
+- configs/eda.yaml                       : Konfigurasi terpusat untuk parameter & ambang
+                                           pemeriksaan kualitas data pada Tahap 2 EDA.
+- src/__init__.py                        : Inisialisasi paket src.
+- src/data/__init__.py                   : Inisialisasi subpaket data.
+- src/models/__init__.py                 : Placeholder subpaket model (untuk Tahap 4).
+- src/training/__init__.py               : Placeholder subpaket training (untuk Tahap 5).
+- src/inference/__init__.py              : Placeholder subpaket inferensi (untuk Tahap 8).
+- src/utils/__init__.py                  : Placeholder subpaket utilitas.
+- tests/__init__.py                      : Inisialisasi paket pengujian otomatis.
+- src/data/download_leapgestrecog.py     : Skrip helper pengecekan status dataset lokal &
+                                           Kaggle CLI, pengunduhan otomatis via Kaggle CLI,
+                                           ekstraksi ZIP aman (anti Zip Slip), serta deteksi
+                                           otomatis folder bersarang leapgestrecog/leapGestRecog.
+- src/data/eda_leapgestrecog.py          : Skrip EDA empiris lengkap (audit struktur folder,
+                                           jumlah file subjek x kelas, integritas citra korup,
+                                           duplikat SHA-256, anomali nama file, resolusi/kanal/
+                                           bit depth, histogram intensitas, estimasi motion
+                                           blur via Laplacian variance, over-exposure, variasi
+                                           antar-subjek, redundansi temporal antar-frame,
+                                           serta penyimpanan 4 grafik ke reports/figures/ dan
+                                           ringkasan ke reports/metrics/eda_summary.json).
+- notebooks/01_eda_leapgestrecog.ipynb   : Notebook Jupyter interaktif (13 sel) untuk menjalankan
+                                           dan meninjau seluruh temuan EDA secara visual.
+- docs/02_Ringkasan_Tahap2_Setup_dan_EDA.txt : Dokumen ringkasan progres Tahap 2 ini.
+- File .gitkeep pada direktori kosong    : data/raw/leapgestrecog/, data/raw/webcam_rgb/,
+                                           data/interim/, data/processed/, data/splits/,
+                                           models/checkpoints/, models/exported/,
+                                           reports/figures/, reports/metrics/.
+
+C. File yang Dipindahkan (Penyesuaian Struktur Bab 6)
+-----------------------------------------------------
+- 01_Analisis_Proyek_LeapGestRecog.pdf -> docs/01_Analisis_Proyek_LeapGestRecog.pdf
+- 01_Analisis_Proyek_LeapGestRecog.txt -> docs/01_Analisis_Proyek_LeapGestRecog.txt
+
+==============================================================================================
+2. HASIL PENGECEKAN ENVIRONMENT LOKAL
+==============================================================================================
+
+A. Python & Perangkat Keras GPU/CUDA
+------------------------------------
+- Versi Python           : Python 3.10.0
+- Lokasi Executable      : C:\Users\Radit\AppData\Local\Programs\Python\Python310\python.exe
+- GPU Terdeteksi (HW)    : NVIDIA GeForce RTX 4050 Laptop GPU
+- VRAM GPU               : 6.141 MiB (~6 GB)
+- Driver NVIDIA          : 621.47
+- Versi CUDA Driver      : 13.5 (terdeteksi melalui nvidia-smi)
+- Status PyTorch         : BELUM TERPASANG pada Python global saat ini
+- Status torchvision     : BELUM TERPASANG pada Python global saat ini
+- Status torch.cuda      : Belum dapat diverifikasi melalui PyTorch karena paket `torch`
+                           belum dipasang. Namun perangkat keras GPU NVIDIA dengan VRAM ~6 GB
+                           sudah terdeteksi dan siap dimanfaatkan setelah instalasi PyTorch
+                           versi wheel CUDA.
+
+B. Status Pustaka Python yang Relevan (Python Global Saat Ini)
+--------------------------------------------------------------
++-------------------+------------------+----------------------------------------------------+
+| Paket             | Status           | Keterangan                                         |
++===================+==================+====================================================+
+| opencv-python     | Terpasang 4.10.0 | Siap digunakan untuk EDA dan pengolahan citra      |
+| numpy             | Terpasang 2.2.6  | Siap digunakan                                     |
+| pandas            | Terpasang 2.3.3  | Siap digunakan                                     |
+| pillow (PIL)      | Terpasang 12.3.0 | Siap digunakan                                     |
+| matplotlib        | Terpasang 3.10.9 | Siap digunakan (skrip EDA sudah kompatibel penuh)  |
+| pyyaml            | Terpasang 6.0.2  | Siap digunakan                                     |
+| tqdm              | Terpasang 4.70.1 | Siap digunakan                                     |
++-------------------+------------------+----------------------------------------------------+
+| torch             | Belum terpasang  | Wajib dipasang (rekomendasi: wheel CUDA cu124)     |
+| torchvision       | Belum terpasang  | Wajib dipasang bersama torch                       |
+| mediapipe         | Belum terpasang  | Dibutuhkan mulai tahap adaptasi webcam RGB         |
+| albumentations    | Belum terpasang  | Dibutuhkan mulai Tahap 3 (Preprocessing/Augment)   |
+| scikit-learn      | Belum terpasang  | Dibutuhkan mulai Tahap 3 (GroupKFold & evaluasi)   |
+| seaborn           | Belum terpasang  | Opsional untuk styling grafik EDA & notebook       |
+| pytest            | Belum terpasang  | Dibutuhkan mulai Tahap 3 (unit test anti-leakage)  |
+| jupyter           | Belum terpasang  | Dibutuhkan jika membuka notebook .ipynb via CLI    |
+| kaggle            | Belum terpasang  | Opsional untuk unduh otomatis via Kaggle CLI       |
++-------------------+------------------+----------------------------------------------------+
+
+C. Status Kaggle CLI & Kredensial
+---------------------------------
+- Kaggle CLI terpasang   : False
+- File kaggle.json       : Tidak ditemukan di C:\Users\Radit\.kaggle\kaggle.json
+- Unduh otomatis         : Belum dapat dijalankan secara otomatis pada kondisi saat ini.
+
+==============================================================================================
+3. STATUS KETERSEDIAAN DATASET LOKAL & TEMUAN EDA
+==============================================================================================
+
+A. Status Ketersediaan Dataset Lokal
+------------------------------------
+- Lokasi target          : c:\Direct D\Tugas Kuliah\program\compis\data\raw\leapgestrecog\
+- Status saat ini        : BELUM TERSEDIA SECARA LOKAL.
+- Karena dataset asli belum berada di direktori kerja dan Kaggle CLI belum terkonfigurasi,
+  eksekusi audit empiris terhadap 20.000 gambar asli LeapGestRecog BELUM DILAKUKAN.
+  Sesuai prinsip kejujuran ilmiah pada dokumen Tahap 1, tidak ada angka temuan empiris
+  (jumlah file aktual, resolusi aktual, file korup, nilai Laplacian variance, ataupun
+  ringkasan eda_summary.json) yang dikarang atau diisikan secara fiktif.
+
+B. Verifikasi Kesiapan Skrip & Notebook EDA
+-------------------------------------------
+- `src/data/download_leapgestrecog.py --mode check` : Lulus uji — mendeteksi dengan tepat
+  bahwa dataset belum tersedia dan menampilkan panduan ekstraksi manual.
+- `src/data/eda_leapgestrecog.py`                   : Lulus uji — (1) gagal secara bersih
+  dengan panduan jelas saat dataset belum ada; (2) lulus uji smoke test end-to-end pada
+  data sintetis terisolasi di direktori scratch (menghasilkan 4 gambar grafik PNG serta
+  berkas eda_summary.json valid tanpa error maupun warning).
+- `notebooks/01_eda_leapgestrecog.ipynb`            : Lulus validasi format JSON nbformat 4
+  (13 sel lengkap).
+
+C. Panduan Persis untuk Menjalankan EDA Empiris Setelah Ekstraksi Dataset
+-------------------------------------------------------------------------
+1. Unduh arsip dataset resmi dari Kaggle:
+   https://www.kaggle.com/datasets/gti-upm/leapgestrecog
+2. Ekstrak arsip ZIP (umumnya `archive.zip`) ke direktori persis berikut:
+   c:\Direct D\Tugas Kuliah\program\compis\data\raw\leapgestrecog\
+   (Atau gunakan skrip helper:
+    python src/data/download_leapgestrecog.py --mode extract --zip-path "C:\Path\archive.zip")
+   Skrip otomatis mendukung struktur:
+   - data/raw/leapgestrecog/leapGestRecog/00/01_palm/frame_00_01_0001.png
+   - maupun data/raw/leapgestrecog/00/01_palm/frame_00_01_0001.png
+3. Jalankan audit EDA empiris penuh:
+   python src/data/eda_leapgestrecog.py
+4. Setelah selesai, tinjau keluaran aktual pada:
+   - reports/metrics/eda_summary.json
+   - reports/figures/eda_class_samples_grid.png
+   - reports/figures/eda_subject_comparison.png
+   - reports/figures/eda_intensity_histogram.png
+   - reports/figures/eda_quality_blur_exposure.png
+
+==============================================================================================
+4. KENDALA / HAL TERTUNDA & REKOMENDASI TEKNIS MENUJU TAHAP 3
+==============================================================================================
+
+A. Hal yang Masih Tertunda (Prasyarat Sebelum Masuk Tahap 3)
+------------------------------------------------------------
+1. [Wajib] Ekstraksi dataset LeapGestRecog ke `data/raw/leapgestrecog/` dan eksekusi
+   `python src/data/eda_leapgestrecog.py` agar `reports/metrics/eda_summary.json` dan
+   4 visualisasi di `reports/figures/` terisi oleh data empiris asli.
+2. [Wajib] Pembuatan virtual environment (`.venv`) dan instalasi PyTorch versi CUDA +
+   dependensi `requirements.txt` agar GPU NVIDIA RTX 4050 (6 GB VRAM) aktif di PyTorch:
+     python -m venv .venv
+     .\.venv\Scripts\Activate.ps1
+     pip install torch torchvision --index-url https://download.pytorch.org/whl/cu124
+     pip install -r requirements.txt
+3. [Opsional] Jika ingin pengunduhan dataset otomatis melalui Kaggle CLI di masa depan,
+   letakkan `kaggle.json` pada `C:\Users\Radit\.kaggle\kaggle.json`.
+
+B. Rekomendasi Teknis Singkat untuk Masuk ke Tahap 3 (Preprocessing & Subject-Independent Split)
+------------------------------------------------------------------------------------------------
+1. Gunakan hasil `reports/metrics/eda_summary.json` sebagai dasar keputusan preprocessing:
+   - Pastikan pemuat data menunjuk ke `dataset_location.resolved_dataset_root` dan mengabaikan
+     direktori duplikat bersarang (jika terdeteksi) agar tidak terjadi penggandaan sampel.
+   - Jika ditemukan berkas korup, duplikat eksak, atau frame gelap/buram ekstrem, catat aturan
+     penyaringan (filtering) secara eksplisit pada manifest metadata sebelum splitting.
+2. Terapkan Subject-Independent Split berbasis ID subjek (`00`–`09`):
+   - Simpan hasil split dalam berkas CSV terpisah di `data/splits/` (`train.csv`, `val.csv`,
+     `test.csv`), misalnya 7 subjek train (00–06), 1 subjek validation (07), dan 2 subjek test
+     (08–09), atau siapkan skema GroupKFold lintas subjek.
+   - Wajib sertakan unit test di `tests/test_splits.py` untuk memastikan irisan ID subjek
+     antar-split bernilai 0 (nol data leakage).
+3. Tangani rasio aspek 640x240 secara cermat pada pipeline transformasi:
+   - Siapkan opsi cropping ROI tangan / letterbox padding persegi dibandingkan direct resize
+     agar proporsi jari tidak terdistorsi berlebihan saat masuk ke CNN pada Tahap 4.
+4. Hitung statistik normalisasi (mean dan std) HANYA dari data train setelah split dilakukan,
+   dan jangan pernah menerapkan augmentasi sebelum pemisahan data.
+
+==============================================================================================
+                 AKHIR RINGKASAN — docs/02_Ringkasan_Tahap2_Setup_dan_EDA.txt
+==============================================================================================

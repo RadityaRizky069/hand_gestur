@@ -1,0 +1,149 @@
+==============================================================================================
+    RINGKASAN PROGRES TAHAP 5 — OPTIMASI LIVE 30 FPS, PERBAIKAN ROI & KALIBRASI WEBCAM
+Proyek : Real-Time Hand Gesture Recognition Menggunakan Convolutional Neural Network (CNN)
+Dataset: LeapGestRecog + Kalibrasi Fine-Tuning Webcam RGB (PyTorch CUDA RTX 4050)
+==============================================================================================
+Kode Dokumen   : DOK-05 / RINGKASAN TAHAP 5 (OPTIMASI 30 FPS & KALIBRASI WEBCAM)
+Tanggal        : 6 Desember 2026
+Environment    : .venv (Python 3.10.0 | PyTorch 2.6.0+cu124 | CUDA 12.4)
+GPU            : NVIDIA GeForce RTX 4050 Laptop GPU
+Status Verif.  : 21/21 pytest PASSED | End-to-End Benchmark 20,56 ms/frame (~48,6 FPS)
+==============================================================================================
+
+==============================================================================================
+1. DAFTAR OPTIMASI 30 FPS & PERBANDINGAN BENCHMARK SEBELUM VS SESUDAH
+==============================================================================================
+
+A. Perubahan Optimasi Kecepatan yang Diterapkan
+-----------------------------------------------
+1. `ThreadedCamera` + `CAP_DSHOW` + `MJPG` (`src/inference/realtime_webcam.py`,
+   `configs/realtime_app.yaml`):
+   - Pembacaan frame kamera dipindahkan ke background thread non-blocking (`ThreadedCamera`)
+     sehingga `cap.read()` tidak pernah memblokir loop inferensi MediaPipe & CNN.
+   - Khusus Windows, kamera dibuka melalui `cv2.CAP_DSHOW` dengan format paksa `MJPG`
+     (`cv2.VideoWriter_fourcc(*'MJPG')`), resolusi capture `640x480`, `CAP_PROP_FPS = 30`,
+     dan `CAP_PROP_BUFFERSIZE = 1` (dengan fallback aman). Hal ini mengatasi pembatasan
+     bawaan driver Windows YUY2 yang sebelumnya membuat kamera mentok di 15 FPS.
+   - Frame identik tidak diproses ulang sebelum kamera mengirim frame baru (`frame_id` guard).
+2. Downscale Frame MediaPipe ke 320px (`src/inference/hand_roi.py`):
+   - Frame kamera didownscale ke lebar `320px` khusus untuk inferensi MediaPipe
+     `HandLandmarker`, lalu koordinat 21 landmark bernormalisasi [0..1] dipetakan kembali ke
+     resolusi asli untuk cropping ROI yang tetap tajam.
+3. Pre-Rendered Sidebar Template (`SidebarPanelRenderer` di `src/inference/realtime_webcam.py`):
+   - Panel panduan kanan (background gelap, judul, dan daftar teks 10 gesture) dirender
+     cukup 1 kali saat inisialisasi aplikasi menjadi template gambar statis.
+   - Pada setiap frame loop, aplikasi hanya melakukan `.copy()` template, menulis 1 baris
+     status aktif, menyorot 1 kartu gesture aktif, dan menggambar bar confidence mini.
+
+B. Perbandingan Benchmark Latensi & Estimasi FPS pada RTX 4050 (AMP=True)
+-------------------------------------------------------------------------
+Sumber: reports/metrics/realtime_benchmark.json (200 iterasi CNN, 120 iterasi End-to-End)
+
++--------------------------------+------------------------+------------------------+----------+
+| Metrik                         | Tahap 4 (Sebelum)      | Tahap 5 (Sesudah)      | Perubahan|
++================================+========================+========================+==========+
+| CNN + Preprocess (Mean)        | 4,28 ms (~233,5 FPS)   | 2,92 ms (~342,5 FPS)   | -31,8%   |
+| CNN + Preprocess (p95)         | 7,05 ms                | 4,09 ms                | -42,0%   |
+| MediaPipe HandLandmarker       | ~25 ms (720x540)       | 19,00 ms (320px)       | Lebih    |
+|                                |                        | (p95: 23,08 ms)        | cepat    |
+| End-to-End (MP + CNN + EMA     | 30,01 ms (~33,3 FPS)   | 20,56 ms (~48,6 FPS)   | -31,5%   |
+|  + UI Kiri & Panel Kanan) Mean |                        |                        | (+46%FPS)|
+| End-to-End (p95)               | 32,35 ms               | 24,19 ms               | -25,2%   |
+| Margin dari target 33,3 ms     | 3,3 ms (rawan drop)    | 12,7 ms (sangat lega)  | Stabil   |
++--------------------------------+------------------------+------------------------+----------+
+
+C. Hasil Pengujian Otomatis (`pytest`)
+--------------------------------------
+- Perintah : .\.venv\Scripts\python.exe -m pytest -v
+- Hasil    : 21 PASSED, 0 FAILED (durasi 44,52 detik — LULUS 100%)
+- Mencakup seluruh 16 tes lama + 5 tes baru pada `tests/test_realtime_pipeline.py`:
+  * `ThreadedCamera` non-blocking read & clean stop
+  * Masking latar hitam murni (`piksel = 0` di luar area tangan)
+  * Respons transisi cepat & reset manual `TemporalSmoothingFilter`
+  * `SidebarPanelRenderer` pre-rendered & prioritas pemilihan checkpoint otomatis
+  * Smoke test fine-tuning `calibrate_webcam.py` menghasilkan `best_webcam_calibrated.pt`
+
+==============================================================================================
+2. PERBAIKAN MASKING ROI & CARA KERJA FITUR KALIBRASI CEPAT WEBCAM
+==============================================================================================
+
+A. Perbaikan Masking ROI & Filter Temporal (Mengatasi Bias/Stuck `10_down`)
+---------------------------------------------------------------------------
+1. Masker Latar Hitam Murni (`build_pure_black_hand_mask` di `src/inference/hand_roi.py`):
+   - Memanfaatkan 21 landmark tangan MediaPipe untuk membentuk convex hull area telapak
+     ditambah garis ruas jari proporsional dan dilasi ringan.
+   - Kontras piksel tangan direntangkan pada area foreground tangan saja, lalu SELURUH area
+     di luar mask tangan dipaksa bernilai tepat `0` (hitam murni) — menghilangkan 100% bocoran
+     noise baju, wajah, dan dinding ruangan yang sebelumnya memicu bias ke kelas `10_down`.
+   - ROI tangan ditempatkan proporsional (tinggi ~165px) di tengah kanvas hitam 640x240 agar
+     skala siluetnya sepadan dengan distribusi dataset LeapGestRecog.
+2. Filter Temporal Lebih Responsif (`src/inference/temporal_filter.py`):
+   - Ukuran window dipersingkat dari 6 menjadi `4 frame` dengan `ema_alpha = 0,60` (ditambah
+     percepatan adaptif ketika argmax frame baru berkeyakinan tinggi pada kelas berbeda)
+     dan `standby_reset_frames = 2`.
+   - Tersedia tombol keyboard `c` di aplikasi webcam untuk mereset buffer filter secara manual.
+
+B. Fitur Kalibrasi & Fine-Tuning Cepat Webcam (`src/training/calibrate_webcam.py`)
+----------------------------------------------------------------------------------
+Karena dataset LeapGestRecog direkam dari kamera NIR menghadap ke atas (bottom-up) sedangkan
+webcam laptop adalah RGB menghadap depan (front-facing), kalibrasi cepat disediakan untuk
+mengadaptasi bobot `best_baseline_cnn.pt` langsung ke tangan & webcam Anda:
+1. Tahap Perekaman Interaktif:
+   - Menampilkan kamera + preview ROI hitam murni + panel progres 10 kelas.
+   - Pengguna memilih kelas lewat tombol angka `1`–`9`, `0` (atau biarkan mode otomatis
+     berurutan / Auto-Next) lalu menekan `SPACE` untuk burst-capture `60 frame` ROI per kelas
+     ke `data/raw/webcam_rgb/<nama_kelas>/`.
+2. Tahap Fine-Tuning Cepat PyTorch CUDA (RTX 4050):
+   - Memuat bobot awal dari `models/checkpoints/best_baseline_cnn.pt`.
+   - Membagi sampel tiap kelas secara blok temporal (80% awal train, 20% akhir val) dan
+     menghitung statistik normalisasi `mean`/`std` baru khusus dari sampel train kalibrasi.
+   - Melatih selama `18 epoch` (`AdamW`, `lr = 3e-4`, `label_smoothing = 0.05`, augmentasi
+     ringan, `AMP=True`) — selesai dalam hitungan detik di RTX 4050.
+   - Menyimpan bobot terbaik ke `models/checkpoints/best_webcam_calibrated.pt` dan metrik
+     validasi ke `reports/metrics/webcam_calibration.json`.
+3. Integrasi Otomatis di `src/inference/realtime_webcam.py`:
+   - Secara otomatis memuat `models/checkpoints/best_webcam_calibrated.pt` jika file tersedia
+     (fallback ke `best_baseline_cnn.pt` jika belum dikalibrasi) atau dapat dioverride dengan
+     argumen `--weights <path_checkpoint>`.
+   - HUD pojok kiri atas menampilkan status model aktif (`Webcam Calibrated` vs `NIR Baseline`).
+
+==============================================================================================
+3. PANDUAN LANGKAH DEMI LANGKAH: KALIBRASI & MENJALANKAN APLIKASI 30 FPS
+==============================================================================================
+
+Langkah 1 — Jalankan Kalibrasi Cepat Webcam (Direkomendasikan agar Akurat di Webcam Anda)
+-----------------------------------------------------------------------------------------
+Jalankan dari direktori proyek (`c:\Direct D\Tugas Kuliah\program\compis`):
+
+    .\.venv\Scripts\python.exe src/training/calibrate_webcam.py --config configs/realtime_app.yaml
+
+Saat jendela kalibrasi terbuka:
+  a) Tunjukkan pose gesture yang diminta di header atas (dimulai dari `01_palm` / STOP).
+  b) Tekan `SPACE` untuk merekam burst 60 frame (~2 detik; gerakkan sedikit sudut/jarak
+     tangan agar model makin tahan variasi).
+  c) Secara default mode `Auto-Next` aktif, sehingga setelah 60 frame selesai kursor otomatis
+     pindah ke kelas berikutnya (atau pilih manual kelas mana saja dengan tombol `1`-`9`, `0`;
+     tekan `r` untuk mengulang kelas aktif).
+  d) Setelah seluruh 10 kelas terisi (atau tekan `t` kapan saja), fine-tuning PyTorch CUDA
+     otomatis berjalan dan menyimpan `models/checkpoints/best_webcam_calibrated.pt`.
+
+*(Jika ingin melatih ulang dari sampel yang sudah terekam tanpa merekam ulang:)*
+    .\.venv\Scripts\python.exe src/training/calibrate_webcam.py --train-only
+
+Langkah 2 — Jalankan Aplikasi Webcam Real-Time 30 FPS
+-----------------------------------------------------
+    .\.venv\Scripts\python.exe src/inference/realtime_webcam.py --config configs/realtime_app.yaml
+
+- Jika Langkah 1 sudah dilakukan, HUD pojok kiri atas akan otomatis menampilkan:
+  `Model : Webcam Calibrated` (memakai `models/checkpoints/best_webcam_calibrated.pt`).
+- Jika ingin memaksa memakai model baseline NIR untuk perbandingan:
+    .\.venv\Scripts\python.exe src/inference/realtime_webcam.py --weights models/checkpoints/best_baseline_cnn.pt
+
+Kontrol Keyboard di Aplikasi Webcam:
+- `q` / `ESC` : Keluar dari aplikasi.
+- `m`         : Toggle (tampilkan/sembunyikan) kotak `ROI Mask Preview`.
+- `c`         : Reset buffer temporal smoothing secara manual.
+
+==============================================================================================
+           AKHIR RINGKASAN — docs/05_Ringkasan_Tahap5_Fix_FPS_dan_Kalibrasi.txt
+==============================================================================================

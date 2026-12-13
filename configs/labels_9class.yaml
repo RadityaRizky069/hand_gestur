@@ -1,0 +1,75 @@
+# ==============================================================================
+# Single Source of Truth: Definisi 9 Kelas Gesture & Pemetaan Media Controller
+# ==============================================================================
+# Kelas `10_down` secara resmi DIHAPUS dari seluruh pipeline (training, evaluasi,
+# inferensi, UI webcam, dan media controller). Data mentah asli tetap utuh di disk.
+
+version: "2.0-9class"
+num_classes: 9
+excluded_classes:
+  - "10_down"
+
+classes:
+  - id: 0
+    name: "01_palm"
+    description: "Telapak Terbuka"
+    action:
+      type: "play_pause"
+      mode: "discrete"
+      label: "PAUSE / PLAY"
+  - id: 1
+    name: "02_l"
+    description: "Bentuk Huruf L"
+    action:
+      type: "volume_up"
+      mode: "continuous"
+      label: "VOLUME UP"
+  - id: 2
+    name: "03_fist"
+    description: "Kepalan Tangan"
+    action:
+      type: "mute"
+      mode: "discrete"
+      label: "MUTE / UNMUTE"
+  - id: 3
+    name: "04_fist_moved"
+    description: "Kepalan Bergerak"
+    action:
+      type: "prev_track"
+      mode: "discrete"
+      label: "PREVIOUS VIDEO"
+  - id: 4
+    name: "05_thumb"
+    description: "Jempol"
+    action:
+      type: "play_pause"
+      mode: "discrete"
+      label: "PLAY / RESUME"
+  - id: 5
+    name: "06_index"
+    description: "Jari Telunjuk"
+    action:
+      type: "seek_forward"
+      mode: "discrete"
+      label: "SEEK +5s / NEXT"
+  - id: 6
+    name: "07_ok"
+    description: "Simbol OK"
+    action:
+      type: "volume_down"
+      mode: "continuous"
+      label: "VOLUME DOWN"
+  - id: 7
+    name: "08_palm_moved"
+    description: "Telapak Bergerak"
+    action:
+      type: "next_track"
+      mode: "discrete"
+      label: "NEXT VIDEO"
+  - id: 8
+    name: "09_c"
+    description: "Bentuk Huruf C"
+    action:
+      type: "screenshot"
+      mode: "discrete"
+      label: "SCREENSHOT"

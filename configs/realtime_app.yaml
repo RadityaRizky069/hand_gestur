@@ -1,0 +1,143 @@
+# ==============================================================================
+# Konfigurasi Aplikasi Webcam Real-Time 30 FPS + Panel Panduan Kanan (Tahap 5)
+# Proyek: Real-Time Hand Gesture Recognition (PyTorch CUDA)
+# ==============================================================================
+
+camera:
+  device_index: 0
+  capture_width: 640
+  capture_height: 480
+  display_width: 720
+  display_height: 540
+  target_fps: 30
+  force_mjpg: true
+  use_dshow_on_windows: true
+  mirror_horizontal: true
+
+model:
+  # Model 9-Kelas Pure Kaggle Zero-Shot (tanpa 10_down)
+  labels_config: "configs/labels_9class.yaml"
+  kaggle_zeroshot_checkpoint_path: "models/checkpoints/best_kaggle_zeroshot_9class.pt"
+  baseline_checkpoint_path: "models/checkpoints/best_kaggle_zeroshot_9class.pt"
+  checkpoint_path: "models/checkpoints/best_kaggle_zeroshot_9class.pt"
+  use_cuda_if_available: true
+  use_amp: true
+
+hand_detector:
+  task_model_path: "models/exported/hand_landmarker.task"
+  task_model_url: "https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task"
+  # Downscale lebar frame untuk MediaPipe agar latensi turun drastis (<10 ms)
+  detect_width: 320
+  min_detection_confidence: 0.45
+  min_presence_confidence: 0.45
+  min_tracking_confidence: 0.45
+  # Unified Finger-Preserving Silhouette 1:1 (128x128) sinkron 100% dengan siluet Kaggle
+  roi_margin_ratio: 0.16
+  roi_output_size: 128
+  silhouette_mode: true
+  use_skin_refinement: true
+  pure_black_background_mask: true
+  apply_clahe: false
+
+inference:
+  # Dikalibrasi dari validation set (val.csv) model 9-kelas
+  confidence_threshold: 0.65
+  use_calibrated_threshold: true
+  smoothing_method: "ema"        # Pilihan: "ema" atau "majority"
+  smoothing_window: 4
+  ema_alpha: 0.60                # Lebih responsif saat transisi antar gesture
+  standby_reset_frames: 2
+
+calibration:
+  output_dir: "data/raw/webcam_rgb"
+  frames_per_class: 60
+  capture_interval_frames: 1
+  finetune_epochs: 18
+  finetune_lr: 0.0003
+  finetune_weight_decay: 0.0005
+  finetune_batch_size: 32
+  val_ratio: 0.2
+  metrics_path: "reports/metrics/webcam_calibration.json"
+
+ui:
+  window_title: "Real-Time Hand Gesture Recognition (PyTorch CUDA - 30 FPS)"
+  sidebar_width: 360
+  show_roi_preview_default: true
+  show_landmarks: true
+  always_on_top_default: false
+
+# Konfigurasi kontrol media & sistem Windows (Global Media Keys untuk Brave / YouTube)
+action_control:
+  enabled: true
+  hold_seconds: 0.45
+  discrete_cooldown: 1.5
+  continuous_cooldown: 0.25
+  toast_duration_sec: 1.2
+  screenshots_dir: "reports/screenshots"
+  action_map:
+    "01_palm":
+      type: "play_pause"
+      mode: "discrete"
+      label: "PAUSE / PLAY"
+    "02_l":
+      type: "volume_up"
+      mode: "continuous"
+      label: "VOLUME UP"
+    "03_fist":
+      type: "mute"
+      mode: "discrete"
+      label: "MUTE / UNMUTE"
+    "04_fist_moved":
+      type: "prev_track"
+      mode: "discrete"
+      label: "PREVIOUS VIDEO"
+    "05_thumb":
+      type: "play_pause"
+      mode: "discrete"
+      label: "PLAY / RESUME"
+    "06_index":
+      type: "seek_forward"
+      mode: "discrete"
+      label: "SEEK +5s / NEXT"
+    "07_ok":
+      type: "volume_down"
+      mode: "continuous"
+      label: "VOLUME DOWN"
+    "08_palm_moved":
+      type: "next_track"
+      mode: "discrete"
+      label: "NEXT VIDEO"
+    "09_c":
+      type: "screenshot"
+      mode: "discrete"
+      label: "SCREENSHOT"
+
+# Pemetaan fungsi tiap gesture pada panel panduan sisi kanan (100% sinkron dengan labels_9class.yaml)
+gesture_guide:
+  "01_palm":
+    action: "PAUSE / PLAY"
+    description: "Telapak Terbuka"
+  "02_l":
+    action: "VOLUME UP"
+    description: "Bentuk Huruf L"
+  "03_fist":
+    action: "MUTE / UNMUTE"
+    description: "Kepalan Tangan"
+  "04_fist_moved":
+    action: "PREVIOUS VIDEO"
+    description: "Kepalan Bergerak"
+  "05_thumb":
+    action: "PLAY / RESUME"
+    description: "Jempol"
+  "06_index":
+    action: "SEEK +5s / NEXT"
+    description: "Jari Telunjuk"
+  "07_ok":
+    action: "VOLUME DOWN"
+    description: "Simbol OK"
+  "08_palm_moved":
+    action: "NEXT VIDEO"
+    description: "Telapak Bergerak"
+  "09_c":
+    action: "SCREENSHOT"
+    description: "Bentuk Huruf C"
